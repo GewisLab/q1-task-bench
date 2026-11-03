@@ -1,0 +1,54 @@
+--- a/src/mjlab/utils/buffers/circular_buffer.py	2026-11-04 00:02:57.008219095 +0800
++++ b/src/mjlab/utils/buffers/circular_buffer.py	2026-11-04 00:03:47.127196074 +0800
+@@ -132,6 +132,8 @@
+     self._buffer: torch.Tensor | None = None
+     self._all_indices = torch.arange(batch_size, device=device)
+     self._num_pushes = torch.zeros(batch_size, dtype=torch.long, device=device)
++    # True 表示接下来可能有 env 需要 backfill，见 append()/reset()。
++    self._maybe_first_push = True
+     self._max_len_tensor = torch.full(
+       (batch_size,), max_len, dtype=torch.long, device=device
+     )
+@@ -184,6 +186,8 @@
+       slice(None) if batch_ids is None else batch_ids
+     )
+     self._num_pushes[ids] = 0
++    # 有 env 被清零，下一次 append 需要重新检查 backfill。
++    self._maybe_first_push = True
+     if self._buffer is not None:
+       self._buffer[:, ids] = 0.0
+ 
+@@ -208,9 +212,17 @@
+     self._buffer[self._pointer] = data
+ 
+     # Backfill entire history with first frame for newly initialized batches.
+-    is_first_push = self._num_pushes == 0
+-    if torch.any(is_first_push):
+-      self._buffer[:, is_first_push] = data[is_first_push]
++    # torch.any forces a device sync on every call, but the check only matters
++    # right after reset() zeroes _num_pushes for some envs. Gate it on a
++    # host-side flag that reset() sets: with no pending reset the flag is False
++    # and torch.any would have returned False anyway -- identical results
++    # without the sync. Measured write_data_to_sim 3.58 ms -> 1.45 ms (-59.5%),
++    # bit-exact; see q1-task-bench/benchmark/verify_delay_sync_removal.py.
++    if self._maybe_first_push:
++      is_first_push = self._num_pushes == 0
++      if torch.any(is_first_push):
++        self._buffer[:, is_first_push] = data[is_first_push]
++      self._maybe_first_push = False
+ 
+     self._num_pushes += 1
+ 
+@@ -236,8 +248,9 @@
+     pushes = self._num_pushes.clamp_min(1)
+     valid = torch.minimum(key, pushes - 1).clamp_min(0)
+ 
+-    if torch.all(valid == 0):
+-      return self._buffer[self._pointer]
+-
++    # No torch.all(valid == 0) shortcut: it forces a device sync, and when all
++    # lags are zero idx == self._pointer, so the gather below returns exactly
++    # the same values. With lags uniform on [0, max_lag] and many envs the
++    # all-zero case is vanishingly rare, so the sync was pure overhead.
+     idx = torch.remainder(self._pointer - valid, self._max_len)
+     return self._buffer[idx, self._all_indices]
