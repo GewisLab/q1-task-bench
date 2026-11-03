@@ -25,11 +25,14 @@
 ```
 tasks/         任务定义与路线图（README.md 有完整四阶段规划）
 datasets/
-  README.md              数据集清单（来源/许可/转换路径）
+  README.md              数据集清单（来源/许可/转换路径/踩坑记录）
   scripts/
-    retarget_via_pty.py   pty 包装器（GMR 需要 TTY，无头环境必需）
-    gmr_npz_to_mjlab.py   GMR 方言→mjlab 方言转换（含 FK 拓扑序 + 校验器）
-    merge_motions.py      多动作合并（0.3s 过渡段 + motion_boundaries）
+    verify_npz.py        mjlab npz 校验器（骨长恒定/限位/FK 复现）——入训练库前必跑
+    gmr_npz_to_mjlab.py  GMR 方言→mjlab 方言（配置空间重采样 + MuJoCo FK + 贴地抬升）
+    lerobot_to_mjlab_npz.py  LeRobot 数据集→mjlab npz（固定底座假设 + 假设校验）
+    bvh_to_q1_npz.py     BVH→mjlab npz 一站式（串联重定向/转换/校验）
+    retarget_via_pty.py  pty 包装器（GMR 需要 TTY，无头环境必需）
+    merge_motions.py     多动作合并（0.3s 过渡段 + motion_boundaries）
     batch_retarget_lafan1.sh  批量重定向入口（幂等，可断点续跑）
 benchmark/
   protocol.py             统一 benchmark 协议（指标定义 + 两种运行模式）
@@ -39,16 +42,30 @@ docs/           Q1_BRAIN_PLAN.md（四阶段方案）
 
 ## 工程约定（踩坑换来的）
 
-1. **先写校验器再写转换器**：`gmr_npz_to_mjlab.py` 的 `verify_npz()` 与
-   `merge_motions.py` 的 `verify_merged()` 就是范例——它们抓出过 3 个真实 bug
-   （四元数未归一化、帧数不一致、FK 拓扑序错误）
-2. **FK 必须按拓扑序**：Q1 URDF 里 `waist_roll_link` 在 `torso_link` **之前**定义，
-   按索引顺序累乘会用未初始化的父位姿
-3. **npz 字段名以官方 `q1_getUp.npz` 为准**：`fps/joint_pos/joint_vel/body_pos_w/
+1. **先写校验器再写转换器**：`verify_npz.py` 就是范例。它抓出过最严重的一个
+   bug——转换器误把 GMR 的世界系 `body_positions` 当局部坐标又叠了一层 FK，
+   66 个动作的 body_pos_w 全部损坏（骨长 0.26m → 0.66~3.26m 抖动），
+   而维度/NaN/限位校验全绿。**判据是骨长恒定**（刚性骨架的父子连杆间距必须恒定，
+   且等于 MJCF 标称值）。详见 `datasets/README.md` 的踩坑记录。
+2. **不要手搓 FK，用 MuJoCo**：`gmr_npz_to_mjlab.py` 早先按 URDF 命名推断父子
+   关系（还要处理 `waist_roll_link` 在 `torso_link` 之前定义导致的拓扑序问题），
+   现在直接 `mj_kinematics` 逐帧算——模型文件就是权威，别再解析 URDF。
+3. **body 行序 = mjlab 模型 body 序**：MotionLoader 用
+   `robot.find_bodies(cfg.body_names)` 拿到的机器人自身下标去索引 motion 数组。
+   GMR 的 `q1_v3.xml` 与 mjlab 的逐字节相同，所以可以直接透传；换模型必须重新核对。
+4. **重采样在配置空间做**：一段动作的本征表示是 root 位姿 + 22 关节角，body 位姿
+   只是 FK 投影。对世界系位置线性插值会弦切快速摆动的肢体（run/sprint 骨长
+   2~5mm 偏差）；按配置重采样 + FK 后骨长恒等。
+5. **npz 字段名以官方 `q1_getUp.npz` 为准**：`fps/joint_pos/joint_vel/body_pos_w/
    body_quat_w/body_lin_vel_w/body_ang_vel_w`；GMR 输出是另一套方言
-4. **重定向链路**：BVH → GMR（IK，需 `--robot q1`）→ GMR npz → mjlab npz。
+   （`dof_positions`/`body_positions`/`body_rotations`，且四元数是 **xyzw**）。
+6. **重定向链路**：BVH → GMR（IK，需 `--robot q1`）→ GMR npz → mjlab npz。
    GMR 在无头环境必须 xvfb + pty 包装
-5. **帧率**：BVH 30fps → mjlab 50fps 需重采样（转换脚本已处理）
+7. **帧率**：BVH 30fps → mjlab 50fps 需重采样（转换脚本已处理）
+8. **GMR 的两处怪癖**（读它的产物时必须知道）：
+   - `body_rotations` 是 **xyzw**，而 `root_rot` 是 **wxyz**（存盘前单独重排过）；
+   - `root_pos` 的 x/y 被 `ROOT_ORIGIN_OFFSET` 平移到首帧原点，但
+     `body_positions` **没有**同步平移，两者相差常量 `body_positions[0,0,:2]`。
 
 ## 数据集位置（大盘，勿放本地盘）
 

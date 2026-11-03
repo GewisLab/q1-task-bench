@@ -99,7 +99,8 @@ BONE_NOMINAL_TOL = 0.005
 JUMP_TOL = 0.5
 
 
-def verify(path: Path, limit_tol: float = 0.25, fk: bool = False) -> tuple[list[str], list[str]]:
+def verify(path: Path, limit_tol: float = 0.25, fk: bool = False,
+            ground_tol: float = 0.10) -> tuple[list[str], list[str]]:
     """校验单个文件，返回 (problems, notes)。problems 非空即不通过。"""
     problems: list[str] = []
     notes: list[str] = []
@@ -211,9 +212,15 @@ def verify(path: Path, limit_tol: float = 0.25, fk: bool = False) -> tuple[list[
                         f"mjlab 以 pelvis 为 anchor，reset 会偏离原点")
 
     # ---- 10. 地面 ----
+    # 容差 0.10 m：官方 q1_getUp.npz 自身就有 -0.084 m 穿透（躺着起身，官方资产如此，
+    # 训练照常工作），所以不能一刀切要求 0；而本仓库转换器会把最低点抬到 0，
+    # 未抬升的文件会落在 -0.17~-0.36 m，仍能被抓住。
     z_min = float(bp[..., 2].min())
-    if z_min < -0.15:
-        problems.append(f"最低点 z = {z_min:.3f} m，穿透地面过多（GMR 重定向应贴地）")
+    if z_min < -ground_tol:
+        problems.append(f"最低点 z = {z_min:.3f} m，穿透地面超过 {ground_tol} m"
+                        f"（本仓库转换产物应已抬升到 0）")
+    elif z_min > 0.05:
+        problems.append(f"最低点 z = {z_min:.3f} m，悬空未贴地（正常动作最低点应在 0 附近）")
     notes.append(f"pelvis 首帧 z = {bp[0, 0, 2]:.3f} m，全体最低点 z = {z_min:.3f} m")
 
     # ---- 11. 可选：MuJoCo FK 黄金标准 ----
@@ -276,6 +283,8 @@ def main() -> int:
     parser.add_argument("--dir", type=Path, default=None, help="校验目录下全部 .npz")
     parser.add_argument("--limit-tol", type=float, default=0.25, help="关节限位容差（弧度）")
     parser.add_argument("--fk", action="store_true", help="额外做 MuJoCo FK 复现校验（需 Q1_XML）")
+    parser.add_argument("--ground-tol", type=float, default=0.10,
+                        help="允许的地面穿透深度（米）；官方 getUp 资产为 0.084")
     parser.add_argument("--quiet", action="store_true", help="只输出有问题的文件")
     args = parser.parse_args()
 
@@ -291,7 +300,7 @@ def main() -> int:
             print(f"[ERROR] 不存在: {f}", file=sys.stderr)
             n_fail += 1
             continue
-        problems, notes = verify(f, args.limit_tol, args.fk)
+        problems, notes = verify(f, args.limit_tol, args.fk, args.ground_tol)
         if problems:
             n_fail += 1
             print(f"[FAIL] {f.name}")

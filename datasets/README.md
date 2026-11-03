@@ -67,6 +67,19 @@ snapshot_download('challenge-2026/challenge_data', repo_type='dataset',
 数据管线验证（LeRobot 读写、帧对齐、可视化）。动作内容（敬礼/挥手）可作为
 tracking 任务的补充动作，但需先转成 mjlab 的 npz 格式（见 `scripts/`）。
 
+⚠️ **关节限位结论（2026-11-03 实测）**：挥手动作的 `right_shoulder_roll_joint`
+摆到 **-2.72 rad**，落在 `q1_v3_full_range.xml` / `q1_v3_mc.xml` 的
+[-2.79, 0.087] 内，但**超出 mjlab 训练所用 `q1_v3.xml` 的 [-1.54, 0]**。
+说明该数据集是在宽限位模型上录制的：
+
+| 动作 | 标准 `q1_v3.xml` 可达 | 用途 |
+|---|---|---|
+| 敬礼（192 帧 → 160 帧 @50fps） | ✅ 全部通过校验 | 可入训练库（Apache-2.0，许可干净） |
+| 挥手（660 帧 → 550 帧 @50fps） | ❌ 右肩超限 1.18 rad | 只能做格式/可视化验证 |
+
+若要用宽限位模型训练，需要另建基于 `q1_v3_full_range.xml` 的环境——
+那是另一个任务配置，不是换个 motion 文件就能解决的。
+
 ## 3. 启元官方动作库（tracking 基线）
 
 | 文件 | 帧数 | 内容 |
@@ -99,10 +112,41 @@ LAFAN1 系列在 HuggingFace 上有多个 Q1/人形重定向版本，可用 GMR
 | `Intel/motion-tracking` | 通用 motion tracking |
 | `alibabasglab/EEYD_locoformer` | 全身 loco-former |
 
-## 转换脚本规划
+## 转换脚本
 
-| 脚本 | 功能 | 状态 |
+| 脚本 | 功能 | 依赖 |
 |---|---|---|
-| `scripts/lerobot_to_mjlab_npz.py` | LeRobot 数据集 → mjlab npz（joint_pos/vel + body 轨迹） | 待写 |
-| `scripts/bvh_to_q1_npz.py` | BVH → GMR 重定向 → Q1 npz | 待写 |
-| `scripts/verify_npz.py` | 校验 npz 结构（维度、帧率、NaN） | 待写 |
+| `scripts/verify_npz.py` | 校验 mjlab npz：字段/形状/fps/NaN/四元数/关节限位/**骨长恒定**/连续性/贴地，可选 MuJoCo FK 复现 | numpy（`--fk` 需 mujoco + Q1_XML） |
+| `scripts/gmr_npz_to_mjlab.py` | GMR npz → mjlab npz：按配置空间重采样 + MuJoCo FK + 贴地抬升 + 根锚定 | numpy + mujoco |
+| `scripts/bvh_to_q1_npz.py` | BVH → mjlab npz 一站式（串联 GMR 重定向 → 方言转换 → 校验） | 上述两者 + GMR + xvfb |
+| `scripts/lerobot_to_mjlab_npz.py` | LeRobot 数据集 → mjlab npz（每 episode 一个文件，固定底座假设） | numpy + mujoco + pyarrow/pandas |
+| `scripts/retarget_via_pty.py` | pty 包装器：无头环境跑 GMR 的 `bvh_to_robot.py`（它硬依赖 TTY） | 标准库 |
+| `scripts/merge_motions.py` | 多动作合并成一个训练文件（0.3s 过渡段 + motion_boundaries） | numpy |
+| `scripts/batch_retarget_lafan1.sh` | LAFAN1 批量重定向入口（幂等，可断点续跑） | 上述脚本 + GMR + xvfb |
+
+### 转换链路
+
+```
+BVH ─①─▶ GMR npz ─②─▶ mjlab npz ─③─▶ 校验入训练库
+         (retarget_via_pty   (gmr_npz_to_mjlab   (verify_npz --fk)
+          + xvfb)            .py: 配置空间       .py: 骨长/限位/
+                             重采样 + FK)        FK 复现)
+```
+
+②的做法值得说明：一段动作的本征表示是 **root 位姿 + 22 个关节角**，body 位姿
+只是它的 FK 投影。所以重采样在配置空间做，再用 MuJoCo `mj_kinematics` 重建
+body 位姿与速度——直接对世界系位置线性插值会弦切快速摆动的肢体（run/sprint
+类动作骨长出现 2~5 mm 偏差），按配置重采样后骨长恒等。
+
+### 踩坑记录：FK 语义错误（结构校验查不出来）
+
+2026-11-03 之前，`gmr_npz_to_mjlab.py` 误以为 GMR 的 `body_positions` 是
+"相对 parent 的局部坐标"，在上面又手搓了一层 FK（含按 URDF 命名推断父子关系）。
+实际 GMR 输出的就是**世界系**（它的 kinematics_model 解析的就是 mjlab 同一份
+`q1_v3.xml`，逐字节相同），结果 66 个动作的 body_pos_w 全部损坏：
+torso→head 骨长从恒定的 0.26 m 抖到 0.66~3.26 m，z 范围炸到 ±10 m，
+而当时的维度/NaN/限位校验**全部通过**。
+
+判据是**骨长恒定**（刚性骨架的父子连杆间距必须恒定，且等于 MJCF 标称值），
+已作为 `verify_npz.py` 的核心检查项。凡是要新写 body 位姿相关的转换，
+先跑这个校验再入库。
