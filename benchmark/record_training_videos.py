@@ -115,7 +115,11 @@ def main() -> int:
     for v in videos:
         info = probe(v)
         infos.append(info)
-        dur = info.get("duration", 0.0)
+        # ffprobe 的 duration 是字符串，必须转 float
+        try:
+            dur = float(info.get("duration", 0.0))
+        except (TypeError, ValueError):
+            dur = 0.0
         w, h = info.get("width"), info.get("height")
         good = (abs(dur - args.seconds) < args.seconds * 0.15
                 and w == args.width and h == args.height)
