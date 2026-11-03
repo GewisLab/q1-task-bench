@@ -99,6 +99,26 @@ BONE_NOMINAL_TOL = 0.005
 JUMP_TOL = 0.5
 
 
+def _interior_frames(d: np.lib.npyio.NpzFile, total: int) -> list[tuple[int, int]]:
+    """返回"每个动作自己的"帧段；非合并文件就是整个文件。
+
+    合并文件（有 motion_boundaries）要把拼接处的过渡段排除：那是两个姿势的线性
+    混合，骨长不刚性、关节可能略微越限，都是设计如此而非缺陷。
+    """
+    if "motion_boundaries" not in d:
+        return [(0, total)]
+    trans = (float(np.asarray(d["transition_s"]).reshape(-1)[0])
+             if "transition_s" in d else 0.3)
+    fps = float(np.asarray(d["fps"]).reshape(-1)[0]) if "fps" in d else 50.0
+    n_trans = max(1, int(round(trans * fps)))
+    spans: list[tuple[int, int]] = []
+    for start, end in d["motion_boundaries"].tolist():
+        lo = start + (n_trans if start > 0 else 0)
+        if end - lo > 1:
+            spans.append((lo, end))
+    return spans or [(0, total)]
+
+
 def verify(path: Path, limit_tol: float = 0.25, fk: bool = False,
             ground_tol: float = 0.10) -> tuple[list[str], list[str]]:
     """校验单个文件，返回 (problems, notes)。problems 非空即不通过。"""
@@ -155,7 +175,14 @@ def verify(path: Path, limit_tol: float = 0.25, fk: bool = False,
     if not np.allclose(norms, 1.0, atol=1e-3):
         problems.append(f"四元数未归一化（norm {norms.min():.4f}~{norms.max():.4f}）")
 
+    # ---- 合并产物的过渡段 ----
+    # merge_motions.py 在动作拼接处插入一段线性过渡（默认 0.3s），那是两个姿势的
+    # 混合、本来就不刚性，骨长/限位检查会误报。它把 transition_s 与
+    # motion_boundaries 写进了文件，据此把过渡段排除在严格检查之外。
+    interior = _interior_frames(d, T)
+
     # ---- 6. 关节限位 ----
+    # 合并产物的过渡段是两个姿势的线性混合，可能略微越过限位，只查各动作自己的帧段。
     if "joint_names" in d:
         names = [str(x) for x in d["joint_names"].tolist()]
         for j, name in enumerate(names):
@@ -163,11 +190,13 @@ def verify(path: Path, limit_tol: float = 0.25, fk: bool = False,
                 notes.append(f"关节 {name} 不在限位表中，跳过")
                 continue
             lo, hi = JOINT_LIMITS[name]
-            col = jp[:, j]
-            if col.min() < lo - limit_tol or col.max() > hi + limit_tol:
-                problems.append(
-                    f"关节 {name} 超限 [{col.min():.3f},{col.max():.3f}]，"
-                    f"URDF 范围 [{lo},{hi}]（容差 {limit_tol}）")
+            for s, e in interior:
+                col = jp[s:e, j]
+                if col.min() < lo - limit_tol or col.max() > hi + limit_tol:
+                    problems.append(
+                        f"关节 {name} 超限 [{col.min():.3f},{col.max():.3f}]，"
+                        f"URDF 范围 [{lo},{hi}]（帧段 {s}:{e}，容差 {limit_tol}）")
+                    break
 
     # ---- 7. 骨长：恒定 + 等于标称值（抓 FK 语义错误） ----
     if "body_names" in d:
@@ -178,13 +207,14 @@ def verify(path: Path, limit_tol: float = 0.25, fk: bool = False,
         for (parent, child), nominal in BONE_LENGTHS.items():
             if parent not in idx or child not in idx:
                 continue
-            L = np.linalg.norm(bp[:, idx[child]] - bp[:, idx[parent]], axis=-1)
-            dev = float(L.max() - L.min())
-            err = abs(float(L.mean()) - nominal)
-            if dev > worst_dev:
-                worst_dev, worst_pair = dev, f"{parent}→{child}"
-            if err > worst_err:
-                worst_err, worst_err_pair = err, f"{parent}→{child}"
+            for s, e in interior:
+                L = np.linalg.norm(bp[s:e, idx[child]] - bp[s:e, idx[parent]], axis=-1)
+                dev = float(L.max() - L.min())
+                err = abs(float(L.mean()) - nominal)
+                if dev > worst_dev:
+                    worst_dev, worst_pair = dev, f"{parent}→{child}"
+                if err > worst_err:
+                    worst_err, worst_err_pair = err, f"{parent}→{child}"
         if worst_dev > BONE_RIGID_TOL:
             problems.append(
                 f"骨长不恒定：{worst_pair} 波动 {worst_dev * 1000:.1f} mm"

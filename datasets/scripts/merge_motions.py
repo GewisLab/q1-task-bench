@@ -26,9 +26,15 @@ from pathlib import Path
 
 import numpy as np
 
+# 骨长表与关节限位表以 verify_npz.py 为唯一来源（它直接取自 q1_v3.xml），
+# 避免两份手写表不一致——早期 merge_motions 自己那份限位表就和 MJCF 对不上。
+from verify_npz import BONE_LENGTHS, JOINT_LIMITS, NUM_BODIES, NUM_JOINTS  # noqa: E402
+
 REQUIRED_FIELDS = ("joint_pos", "joint_vel", "body_pos_w", "body_quat_w", "body_lin_vel_w", "body_ang_vel_w")
 #: 拼接过渡时长（秒）：在两个动作之间插值，避免位姿跳变
 TRANSITION_S = 0.3
+#: 名称字段：不参与数值运算，但要透传到合并产物，否则合并文件无法做骨长/限位校验
+NAME_FIELDS = ("joint_names", "body_names")
 
 
 def load_one(path: Path, target_fps: float | None) -> dict:
@@ -56,6 +62,9 @@ def load_one(path: Path, target_fps: float | None) -> dict:
         fps = target_fps
 
     out["fps"] = np.array([fps], dtype=np.float64)
+    for key in NAME_FIELDS:
+        if key in d:
+            out[key] = [str(x) for x in d[key].tolist()]
     return out
 
 
@@ -137,10 +146,24 @@ def merge(paths: list[Path], out_path: Path, target_fps: float | None = 50.0,
             seg_idx += 2
         boundaries.append((name, start, cursor))
 
+    # 名称表一致性：所有输入的关节/body 名字与顺序必须相同，否则拼接出来的文件
+    # 按名字做的校验（骨长、限位）会张冠李戴。官方 q1_getUp.npz 没有名称字段，
+    # 那种输入只能跳过校验（与 verify_npz.py 的行为一致）。
+    for key in NAME_FIELDS:
+        seen = {tuple(clip[key]) for _, clip in clips if key in clip}
+        if len(seen) > 1:
+            raise ValueError(f"各动作的 {key} 不一致，无法安全合并（共 {len(seen)} 种）")
+
     out = {k: np.concatenate(v, axis=0).astype(np.float32) for k, v in merged.items()}
     out["fps"] = np.array([fps], dtype=np.float64)
     out["motion_names"] = np.array([b[0] for b in boundaries])
     out["motion_boundaries"] = np.array([[b[1], b[2]] for b in boundaries], dtype=np.int64)
+    for key in NAME_FIELDS:
+        if any(key in clip for _, clip in clips):
+            out[key] = np.array(next(clip[key] for _, clip in clips if key in clip))
+    # 过渡时长也写进文件：合并产物的过渡段是两个姿势的线性混合、本来就不刚性，
+    # 校验器（verify_npz.py）据此把过渡段排除在骨长/限位检查之外。
+    out["transition_s"] = np.array([transition_s], dtype=np.float64)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out_path, **out)
@@ -156,13 +179,19 @@ def merge(paths: list[Path], out_path: Path, target_fps: float | None = 50.0,
     }
 
     if verify:
-        problems = verify_merged(out_path)
+        problems = verify_merged(out_path, transition_s)
         summary["verify"] = "OK" if not problems else problems
     return summary
 
 
-def verify_merged(path: Path) -> list[str]:
-    """校验合并产物：字段、形状、NaN、关节限位、过渡平滑度。"""
+def verify_merged(path: Path, transition_s: float = TRANSITION_S) -> list[str]:
+    """校验合并产物：字段、形状、NaN、四元数、关节限位、骨长、过渡平滑度。
+
+    骨长与限位只在**每个动作自己的帧段**上检查：拼接处的过渡段是两个姿势的
+    线性混合，本来就不刚性（这是 merge 的设计，用平滑换取不跳变），
+    按 motion_boundaries 排除掉。官方 q1_getUp.npz 这类没有名称字段的输入，
+    骨长检查自动跳过。
+    """
     problems: list[str] = []
     d = np.load(path, allow_pickle=True)
     for k in REQUIRED_FIELDS:
@@ -172,27 +201,62 @@ def verify_merged(path: Path) -> list[str]:
         return problems
 
     jp = d["joint_pos"]
+    bp = d["body_pos_w"]
     bq = d["body_quat_w"]
-    if jp.ndim != 2 or jp.shape[1] != 22:
-        problems.append(f"joint_pos 形状 {jp.shape}，期望 (T,22)")
-    if not np.all(np.isfinite(jp)):
-        problems.append("joint_pos 含 NaN/Inf")
+    if jp.ndim != 2 or jp.shape[1] != NUM_JOINTS:
+        problems.append(f"joint_pos 形状 {jp.shape}，期望 (T,{NUM_JOINTS})")
+    if bp.ndim != 3 or bp.shape[1] != NUM_BODIES or bp.shape[2] != 3:
+        problems.append(f"body_pos_w 形状 {bp.shape}，期望 (T,{NUM_BODIES},3)")
+    if not (np.all(np.isfinite(jp)) and np.all(np.isfinite(bp))):
+        problems.append("joint_pos/body_pos_w 含 NaN/Inf")
     norms = np.linalg.norm(bq, axis=-1)
     if not np.allclose(norms, 1.0, atol=2e-3):
         problems.append(f"四元数未归一化（{norms.min():.3f}~{norms.max():.3f}）")
 
-    # 关节限位（Q1 URDF 参考范围，超出说明拼接或重定向有问题）
-    limits = {"hip": (-3.14, 3.14), "knee": (-0.5, 2.6), "ankle": (-0.9, 0.9),
-              "shoulder": (-3.14, 3.14), "elbow": (-1.6, 1.8), "waist": (-3.14, 3.14)}
+    fps = float(d["fps"][0]) if "fps" in d else 50.0
+    n_trans = max(1, int(round(transition_s * fps)))
+
+    # 每个动作自己的帧段（去掉首尾过渡段）
+    interior: list[tuple[int, int]] = []
+    if "motion_boundaries" in d:
+        for start, end in d["motion_boundaries"].tolist():
+            lo = start + (n_trans if start > 0 else 0)
+            interior.append((lo, end))
+    else:
+        interior = [(0, len(jp))]
+
+    # 关节限位 + 骨长（只在 interior 上）
     if "joint_names" in d:
         names = [str(x) for x in d["joint_names"].tolist()]
         for j, name in enumerate(names):
-            for key, (lo, hi) in limits.items():
-                if key in name:
-                    col = jp[:, j]
-                    if col.min() < lo - 0.4 or col.max() > hi + 0.4:
-                        problems.append(f"关节 {name} 超限 [{col.min():.2f},{col.max():.2f}]")
+            if name not in JOINT_LIMITS:
+                continue
+            lo, hi = JOINT_LIMITS[name]
+            for s, e in interior:
+                col = jp[s:e, j]
+                if col.min() < lo - 0.25 or col.max() > hi + 0.25:
+                    problems.append(
+                        f"关节 {name} 超限 [{col.min():.3f},{col.max():.3f}]，"
+                        f"URDF 范围 [{lo},{hi}]（帧段 {s}:{e}）")
                     break
+
+    if "body_names" in d:
+        body_names = [str(x) for x in d["body_names"].tolist()]
+        idx = {n: i for i, n in enumerate(body_names)}
+        worst = 0.0
+        for (parent, child), nominal in BONE_LENGTHS.items():
+            if parent not in idx or child not in idx:
+                continue
+            for s, e in interior:
+                L = np.linalg.norm(bp[s:e, idx[child]] - bp[s:e, idx[parent]], axis=-1)
+                worst = max(worst, float(L.max() - L.min()))
+                if worst > 0.005:
+                    problems.append(
+                        f"骨长 {parent}→{child} 不恒定（波动 {worst * 1000:.1f} mm，"
+                        f"帧段 {s}:{e}）——拼接或重定向有问题")
+                    break
+            if worst > 0.005:
+                break
 
     # 过渡平滑度：相邻帧关节角跳变不应超过 0.5 rad（50fps 下约 25rad/s）
     dj = np.abs(np.diff(jp, axis=0))
