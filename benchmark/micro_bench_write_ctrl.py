@@ -83,15 +83,19 @@ def main() -> int:
         for _ in range(10):
             fn()
         torch.cuda.synchronize()
-        t0 = time.perf_counter()
+        w0, c0 = time.perf_counter(), time.process_time()
         for _ in range(args.iters):
             if sync_first:
                 torch.cuda.synchronize()
             fn()
         torch.cuda.synchronize()
-        dt = (time.perf_counter() - t0) / args.iters
-        print(f"  {label:<44}{dt * 1000:>9.3f} ms/次")
-        return dt
+        wall = (time.perf_counter() - w0) / args.iters
+        cpu = (time.process_time() - c0) / args.iters
+        # 墙钟 ≈ CPU 时间 → CPU 绑定（Python 开销）；
+        # 墙钟 >> CPU 时间 → 在等 GPU（可能是基线训练把 GPU 占了导致的争用）。
+        kind = "CPU 绑定" if cpu > wall * 0.7 else "在等 GPU"
+        print(f"  {label:<38}{wall * 1000:>8.3f} ms  CPU {cpu * 1000:>7.3f} ms  [{kind}]")
+        return wall
 
     print()
     print("=" * 66)
@@ -100,7 +104,7 @@ def main() -> int:
 
     # 1) 原样测（profile 里量到的就是这个）
     t_raw = bench("scene.write_data_to_sim() 原样", scene.write_data_to_sim, False)
-    # 2) 每次调用前先同步：若耗时骤降，说明它在替 GPU 排队背锅
+    # 2) 每次调用前先同步：隔离"等本进程自己的 GPU 队列"
     t_sync = bench("scene.write_data_to_sim() 前先 synchronize",
                    scene.write_data_to_sim, True)
     # 3) 只做最内层的索引赋值（去掉外层 Python 调用链）
@@ -117,11 +121,12 @@ def main() -> int:
           f"（差 {abs(t_raw - t_sync) * 1000:.3f} ms）")
     if t_sync < t_raw * 0.6:
         print("  判定：**情况 B**——write_data_to_sim 是隐式同步点，")
-        print("        那 6.6 ms 主要是等 GPU 跑完之前排队的物理/奖励，")
-        print("        瓶颈不在它本身，优化它收效有限。")
+        print("        耗时主要是等 GPU 跑完之前排队的物理/奖励，瓶颈不在它本身。")
     else:
-        print("  判定：**情况 A**——write_data_to_sim 自身就是瓶颈，")
-        print("        值得优化（减少调用次数 / 合并写入 / 避开高级索引）。")
+        print("  判定：耗时与预同步无关，请看上面的 [CPU 绑定]/[在等 GPU] 标注：")
+        print("    CPU 绑定 → Python 开销，值得优化且不影响数值；")
+        print("    在等 GPU → 是小 kernel 排在基线训练后面等执行（争用），")
+        print("              需在 GPU 空闲时复测才能定性。")
     print(f"  裸索引赋值 {t_index * 1000:.3f} ms vs 外层调用链 "
           f"{t_raw * 1000:.3f} ms → Python 外层开销 "
           f"{(t_raw - t_index) * 1000:.3f} ms")
