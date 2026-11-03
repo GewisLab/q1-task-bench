@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import time
 from dataclasses import asdict, dataclass, field
@@ -127,6 +128,30 @@ def detect_policy_device(requested: str) -> str:
             print(f"[WARN] {requested} 不可用（无 NVIDIA GPU），回退 cpu")
             return "cpu"
     return requested
+
+
+def setup_training_device(gpu_ids: list[int]) -> str:
+    """按官方 `launch_training()` 的方式设置设备环境变量，并返回解析到的训练设备。
+
+    为什么需要它：官方的 `scripts/train.py:run_train()` 自己**不选设备**，它靠
+    `resolve_training_device()` 读 `CUDA_VISIBLE_DEVICES` 推断——而这个变量是
+    外层的 `launch_training()` 通过 `select_gpus()` 设好的。绕过 launch_training
+    直接调 run_train（benchmark 为了计量必须这么做）时，变量没人设，
+    设备会静默退化成 **cpu**，测出来的是 CPU 训练速度。
+
+    返回形如 "cuda:0" / "npu:0" / "cpu" 的字符串，调用方应记进报告——
+    否则一次 CPU 跑会被误当成 GPU 基准。
+    """
+    from mjlab.utils.gpu import select_gpus
+
+    selected, _ = select_gpus(gpu_ids)
+    os.environ["CUDA_VISIBLE_DEVICES"] = "" if selected is None else ",".join(map(str, selected))
+    os.environ["MUJOCO_GL"] = "egl"
+
+    from scripts.train import resolve_training_device
+
+    device, _, _ = resolve_training_device()
+    return device
 
 
 def collect_env_info() -> dict[str, Any]:
