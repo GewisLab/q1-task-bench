@@ -66,6 +66,15 @@ docs/           Q1_BRAIN_PLAN.md（四阶段方案）
    - `body_rotations` 是 **xyzw**，而 `root_rot` 是 **wxyz**（存盘前单独重排过）；
    - `root_pos` 的 x/y 被 `ROOT_ORIGIN_OFFSET` 平移到首帧原点，但
      `body_positions` **没有**同步平移，两者相差常量 `body_positions[0,0,:2]`。
+9. **`import mjlab` 可能解析到 overlay 陈旧副本（2026-11-04 踩中，代价 5.25h）**：
+   conda 环境 `q1-official` 的 mjlab 是 editable 安装，`site-packages/mjlab.pth`
+   曾指向 **`/autodl-tmp/repos/mjlab/src`**（overlay 普通目录，与本地盘那份
+   只差 `circular_buffer.py`）。因为 `cd` 进本地 `primebot_rl_mjlab` 后脚本目录
+   在 `sys.path[0]`，`src.tasks` 侥幸走了本地副本，**只有 mjlab 漏了**，表面
+   毫无异常。已修：`.pth`/`direct_url.json`/`RECORD` 哈希全部改指
+   `/root/autodl-tmp/repos/mjlab`（备份 `*.bak`）。凡是"我们的改动没生效"的
+   疑云，第一件事就是 `python -c "import mjlab; print(mjlab.__file__)"`。
+   `full_train_guardian.sh` 的 `preflight()` 会在启动前断言补丁真的生效。
 
 ## 数据集位置（大盘，勿放本地盘）
 
