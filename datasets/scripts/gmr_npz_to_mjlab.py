@@ -1,25 +1,49 @@
 #!/usr/bin/env python3
-"""把 GMR 重定向输出转成 mjlab tracking 任务所需的 npz 格式。
+"""把 GMR 重定向输出的 npz 转成 mjlab tracking 任务可直接加载的 npz。
 
-GMR（bvh_to_robot.py --save_as_npz）输出：
-    dof_positions [T,22]、body_positions [T,26,3]、body_rotations [T,26,4]、
-    root_pos [T,3]、root_rot [T,4]、joint_vel [T,22]、body_lin_vel_w [T,26,3]...
+GMR（scripts/bvh_to_robot.py --save_as_npz）输出的字段，以及它们的真实语义
+（2026-11-03 用 MuJoCo FK 逐 body 实测校准，误差 1e-6 m）：
 
-mjlab tracking 任务（primebot_rl_mjlab/src/tasks/tracking/mdp）需要的格式
-（以官方 q1_getUp.npz 为基准）：
-    fps、joint_pos [T,22]、joint_vel [T,22]、
-    body_pos_w [T,26,3]、body_quat_w [T,26,4]、
-    body_lin_vel_w [T,26,3]、body_ang_vel_w [T,26,3]
+    dof_positions [T,22]    关节角，列序 = q1_v3.xml 的 joint 序，与 mjlab 完全一致
+    dof_vel       [T,22]    关节角速度（GMR 用 torch.gradient 差分）
+    body_positions[T,26,3]  **世界系** body 位置。GMR 的 kinematics_model 解析的
+                            就是 mjlab 同一份 q1_v3.xml（逐字节相同），其 FK 结果
+                            与 MuJoCo 对 (root_pos, root_rot, dof_pos) 的
+                            mj_kinematics 输出一致
+    body_rotations[T,26,4]  世界系 body 四元数，**xyzw**（GMR 的 torch_utils 约定
+                            w 在最后一维：q_w = q[:, -1]）
+    body_lin_vel_w / body_ang_vel_w [T,26,3]  世界系线/角速度，由上面两者差分得到
+    root_pos [T,3]          pelvis 世界位置，但 x/y 已被 GMR 的 ROOT_ORIGIN_OFFSET
+                            平移到首帧原点；**body_positions 未同步平移**，两者相差
+                            一个常量（= body_positions[0,0,:2]）
+    root_rot [T,4]          pelvis 四元数，**wxyz**（GMR 存盘前单独重排过，
+                            与 body_rotations 的 xyzw 不一致——这是 GMR 自己的怪癖）
 
-关键差异（这是转换脚本存在的理由，不是简单改字段名）：
-  1. GMR 的 body_positions 是**局部坐标系**（相对 parent），mjlab 要世界系；
-  2. GMR 的 root_pos/root_rot 单独存放，mjlab 要求 root 融合进 body_*_w；
-  3. GMR 的 joint_vel 是 float32 且为有限差分，mjlab 基准为 float32（保持一致）；
-  4. mjlab 的 body 顺序与 URDF 定义一致（pelvis 在前），需按 joint_names 对齐；
-  5. 帧率：GMR 用 BVH 原生 fps（30），mjlab 官方动作库为 50fps —— 需重采样。
+mjlab tracking 的 MotionLoader 只读 7 个字段（以官方 q1_getUp.npz 为基准）：
+    fps、joint_pos [T,22]、joint_vel [T,22]、body_pos_w [T,26,3]、
+    body_quat_w [T,26,4]、body_lin_vel_w [T,26,3]、body_ang_vel_w [T,26,3]
+    （joint_names / body_names 官方文件里没有，MotionLoader 也不读；本脚本仍然写出，
+     供 verify_npz.py 与 merge_motions.py 做关节限位检查用）
+    body 数组的**行序必须与 mjlab 模型的 body 序一致**——MotionLoader 用
+    ``robot.find_bodies(cfg.body_names)`` 得到的机器人自身下标去索引 motion 数组。
+
+因此本脚本**不做任何运动学计算**，只做三件事：
+
+  1. 字段改名 + 四元数 xyzw → wxyz；
+  2. root x/y 重锚定：把 pelvis 首帧 x/y 平移到原点。依据是 mjlab 的
+     MotionCommand 以 ``anchor_body_name = "pelvis"`` 的 ``body_pos_w[:, 0]``
+     作为 reset 时机器人的根位置（commands.py:562），官方 q1_getUp.npz 的
+     pelvis 也从原点附近起步；
+  3. 帧率重采样（LAFAN1 BVH 30fps → mjlab 动作库 50fps）。
+
+历史教训（值得记住，别再犯）：本脚本早期版本误以为 ``body_positions`` 是
+"相对 parent 的局部坐标"，在上面又手搓了一层 FK（含按 URDF 命名推断父子关系）。
+结果是 66 个动作的 body_pos_w/body_quat_w 全部损坏：torso→head 骨长从恒定的
+0.26 m 变成 0.66~3.26 m 抖动，z 范围炸到 ±10 m，而当时的结构校验
+（维度/NaN/限位）全部通过。真正的判据是**骨长恒定**，已补进 verify_npz.py。
 
 用法：
-    python3 gmr_npz_to_mjlab.py INPUT.npz [-o OUTPUT.npz] [--fps 50] [--verify]
+    python3 gmr_npz_to_mjlab.py INPUT.npz [-o OUTPUT.npz] [--fps 50] [--verify] [--no-anchor]
 """
 
 from __future__ import annotations
@@ -30,50 +54,79 @@ from pathlib import Path
 
 import numpy as np
 
-# mjlab 官方动作库的基准帧率（q1_getUp.npz / q1_lie.npz 实测）
+#: mjlab 官方动作库的基准帧率（q1_getUp.npz / q1_lie.npz 实测）
 MJLAB_FPS = 50.0
+
+#: 常见标称帧率，用于把 GMR 实测帧率（如 30.0003）吸附到标称值
+NOMINAL_FPS = (24.0, 25.0, 30.0, 50.0, 60.0, 100.0, 120.0)
+
+
+def nominal_fps(fps: float, tol: float = 0.01) -> float:
+    """把实测帧率吸附到最近的标称值（容差 1%），避免 30.0003 这类噪声参与重采样。"""
+    for cand in NOMINAL_FPS:
+        if abs(fps - cand) / cand < tol:
+            return cand
+    return fps
+
+
+def interp_axis0(traj: np.ndarray, t_src: np.ndarray, t_dst: np.ndarray) -> np.ndarray:
+    """沿轴 0 做向量化线性插值。traj: [T, ...] → [len(t_dst), ...]。"""
+    T = traj.shape[0]
+    if T < 2:
+        return np.repeat(traj[:1], len(t_dst), axis=0)
+    idx = np.clip(np.searchsorted(t_src, t_dst, side="right") - 1, 0, T - 2)
+    span = np.maximum(t_src[idx + 1] - t_src[idx], 1e-12)
+    w = ((t_dst - t_src[idx]) / span).reshape((-1,) + (1,) * (traj.ndim - 1))
+    return traj[idx] * (1.0 - w) + traj[idx + 1] * w
 
 
 def resample(traj: np.ndarray, src_fps: float, dst_fps: float) -> np.ndarray:
-    """按时间线性重采样轨迹（保持首末端点）。
-
-    支持任意形状 [T, ...]：把 [T, ...] 展平成 [T, K] 逐列插值后再还原。
-    对角度/位置轨迹线性插值；四元数需调用方在插值后做 nlerp 归一化。
-    """
+    """按时间重采样轨迹（保持首末端点），支持任意形状 [T, ...]。"""
     if abs(src_fps - dst_fps) < 1e-6:
-        return traj
+        return traj.copy()
     t_src = np.arange(len(traj)) / src_fps
-    duration = t_src[-1]
-    n_dst = max(2, int(round(duration * dst_fps)) + 1)
-    t_dst = np.linspace(0.0, duration, n_dst)
-
-    orig_shape = traj.shape
-    flat = traj.reshape(orig_shape[0], -1)  # [T, K]
-    out = np.empty((n_dst, flat.shape[1]), dtype=traj.dtype)
-    for k in range(flat.shape[1]):
-        out[:, k] = np.interp(t_dst, t_src, flat[:, k])
-    return out.reshape((n_dst,) + orig_shape[1:])
+    n_dst = max(2, int(round(t_src[-1] * dst_fps)) + 1)
+    return interp_axis0(traj, t_src, np.linspace(0.0, t_src[-1], n_dst))
 
 
 def nlerp_quat(q: np.ndarray) -> np.ndarray:
-    """归一化线性插值后的四元数（假设调用方已完成插值）。"""
+    """重归一化插值后的四元数（最后一维为 w,x,y,z）。"""
     norms = np.linalg.norm(q, axis=-1, keepdims=True)
-    norms[norms < 1e-12] = 1.0
-    return q / norms
+    return q / np.maximum(norms, 1e-12)
 
 
-def convert(src_path: Path, dst_path: Path, dst_fps: float = MJLAB_FPS, verify: bool = False) -> dict:
+def convert(
+    src_path: Path,
+    dst_path: Path,
+    dst_fps: float = MJLAB_FPS,
+    verify: bool = False,
+    anchor: bool = True,
+) -> dict:
     """执行转换，返回汇总信息。"""
     src = np.load(src_path, allow_pickle=True)
 
-    # ---- 字段提取（GMR 命名 → mjlab 命名） ----
-    src_fps = float(src["fps"]) if "fps" in src else 30.0
-    joint_pos = np.asarray(src["dof_positions"], dtype=np.float64)   # [T,22]
-    joint_vel = np.asarray(src["joint_vel"], dtype=np.float64)       # [T,22]
-    body_pos = np.asarray(src["body_positions"], dtype=np.float64)   # [T,26,3] 局部系
-    body_quat = np.asarray(src["body_rotations"], dtype=np.float64)  # [T,26,4]
-    root_pos = np.asarray(src["root_pos"], dtype=np.float64)         # [T,3]
-    root_quat = np.asarray(src["root_rot"], dtype=np.float64)        # [T,4]
+    def pick(*names: str) -> str:
+        """GMR 的 motion_data 同时写了 dof_positions/joint_pos 等两套别名，取第一个存在的。"""
+        for n in names:
+            if n in src:
+                return n
+        raise ValueError(
+            f"{src_path.name} 缺字段 {list(names)}（不是 GMR --save_as_npz 的产物？）")
+
+    key_pos = pick("dof_positions", "joint_pos")
+    key_vel = pick("dof_vel", "joint_vel")
+    key_bpos = pick("body_positions", "body_pos_w")
+    key_bquat = pick("body_rotations", "body_quat_w")
+    if "fps" not in src:
+        raise ValueError(f"{src_path.name} 缺字段 ['fps']")
+
+    src_fps = nominal_fps(float(src["fps"]))
+    joint_pos = np.asarray(src[key_pos], dtype=np.float64)             # [T,22]
+    joint_vel = np.asarray(src[key_vel], dtype=np.float64)             # [T,22]
+    body_pos_w = np.asarray(src[key_bpos], dtype=np.float64)           # [T,26,3] 世界系
+    body_quat_w = np.asarray(src[key_bquat], dtype=np.float64)         # [T,26,4] xyzw
+    body_lin_vel_w = np.asarray(src["body_lin_vel_w"], dtype=np.float64)
+    body_ang_vel_w = np.asarray(src["body_ang_vel_w"], dtype=np.float64)
 
     joint_names = [str(x) for x in np.asarray(src["dof_names"]).tolist()]
     body_names = [str(x) for x in np.asarray(src["body_names"]).tolist()]
@@ -82,56 +135,24 @@ def convert(src_path: Path, dst_path: Path, dst_fps: float = MJLAB_FPS, verify: 
     if T < 2:
         raise ValueError(f"帧数过少（{T}），无法转换")
 
-    # ---- 1. 局部系 → 世界系（前向运动学累乘） ----
-    # mjlab 的 body_pos_w 是根（pelvis）为第 0 个 body 的世界坐标；
-    # GMR 的 root_pos/root_rot 即 pelvis 的世界位姿。
-    # 对子 body：world = parent_world ⊕ local
-    # ⚠️ 必须按拓扑序累乘：GMR 的 body 列表顺序不保证 parent 索引 < child
-    #    （如 waist_roll_link 在 torso_link 之前），直接按索引算会用未初始化的父位姿。
-    body_pos_w = np.zeros_like(body_pos)
-    body_quat_w = np.zeros_like(body_quat)
-    body_pos_w[:, 0] = root_pos
-    body_quat_w[:, 0] = root_quat
-    parent_of = _infer_parents(body_names)
-    order = _topological_order(parent_of)  # 保证父先于子
-    for t in range(T):
-        for b in order:
-            if b == 0:
-                continue
-            p = parent_of[b]
-            if p < 0:
-                # 无父节点：直接挂根
-                body_pos_w[t, b] = body_pos_w[t, 0] + body_pos[t, b]
-                body_quat_w[t, b] = body_quat[t, b]
-                continue
-            body_pos_w[t, b] = body_pos_w[t, p] + _quat_rotate(body_quat_w[t, p], body_pos[t, b])
-            body_quat_w[t, b] = _quat_mul(body_quat_w[t, p], body_quat[t, b])
+    # ---- 1. 四元数 xyzw → wxyz（mjlab/MuJoCo 约定） ----
+    body_quat_w = body_quat_w[:, :, [3, 0, 1, 2]]
 
-    # ---- 2. 速度：body_lin_vel_w / body_ang_vel_w ----
-    # GMR 已提供世界系速度（若有直接用）；否则由位置差分算
-    if "body_lin_vel_w" in src:
-        body_lin_vel_w = np.asarray(src["body_lin_vel_w"], dtype=np.float64)
-        body_ang_vel_w = np.asarray(src["body_ang_vel_w"], dtype=np.float64)
-    else:
-        dt = 1.0 / src_fps
-        body_lin_vel_w = np.gradient(body_pos_w, dt, axis=0)
-        body_ang_vel_w = np.zeros_like(body_pos_w)
-        # 角速度由四元数差分（so3 log）近似
-        for t in range(1, T):
-            dq = _quat_mul(body_quat_w[t], _quat_conj(body_quat_w[t - 1]))
-            body_ang_vel_w[t] = _quat_to_rotvec(dq) / dt
-        body_ang_vel_w[0] = body_ang_vel_w[1] if T > 1 else 0.0
+    # ---- 2. root x/y 重锚定：pelvis 首帧平移到原点 ----
+    # 常量平移不改变任何相对运动，也不改变速度；只是让动作从原点起步，
+    # 与官方动作库、与 MotionCommand 的 anchor 语义一致。
+    if anchor:
+        body_pos_w[..., :2] -= body_pos_w[0, 0, :2]
 
-    # ---- 3. 重采样到 mjlab 帧率 ----
+    # ---- 3. 帧率重采样（四元数插值后重归一化） ----
     joint_pos = resample(joint_pos, src_fps, dst_fps)
     joint_vel = resample(joint_vel, src_fps, dst_fps)
     body_pos_w = resample(body_pos_w, src_fps, dst_fps)
-    body_quat_w = resample(body_quat_w, src_fps, dst_fps)
+    body_quat_w = nlerp_quat(resample(body_quat_w, src_fps, dst_fps))
     body_lin_vel_w = resample(body_lin_vel_w, src_fps, dst_fps)
     body_ang_vel_w = resample(body_ang_vel_w, src_fps, dst_fps)
-    body_quat_w = nlerp_quat(body_quat_w)
 
-    # ---- 4. 组装输出（mjlab 字段名与官方一致） ----
+    # ---- 4. 组装输出 ----
     out = {
         "fps": np.array([dst_fps], dtype=np.float64),
         "joint_pos": joint_pos.astype(np.float32),
@@ -155,6 +176,7 @@ def convert(src_path: Path, dst_path: Path, dst_fps: float = MJLAB_FPS, verify: 
         "frames_out": int(joint_pos.shape[0]),
         "joints": len(joint_names),
         "bodies": len(body_names),
+        "anchored": anchor,
     }
 
     if verify:
@@ -163,166 +185,58 @@ def convert(src_path: Path, dst_path: Path, dst_fps: float = MJLAB_FPS, verify: 
     return summary
 
 
-# ---------- 四元数工具（w-last，与 GMR/mjlab 一致） ----------
-
-def _quat_mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    w1, x1, y1, z1 = a
-    w2, x2, y2, z2 = b
-    return np.array([
-        w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
-        w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
-        w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
-        w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
-    ])
-
-
-def _quat_conj(q: np.ndarray) -> np.ndarray:
-    return np.array([q[0], -q[1], -q[2], -q[3]])
-
-
-def _quat_rotate(q: np.ndarray, v: np.ndarray) -> np.ndarray:
-    """用四元数旋转向量（w-last）。"""
-    qv = np.array([0.0, v[0], v[1], v[2]])
-    return _quat_mul(_quat_mul(q, qv), _quat_conj(q))[1:]
-
-
-def _quat_to_rotvec(q: np.ndarray) -> np.ndarray:
-    """四元数 → 旋转向量（轴角，w-last）。"""
-    q = q / max(np.linalg.norm(q), 1e-12)
-    w = np.clip(q[0], -1.0, 1.0)
-    angle = 2.0 * np.arccos(abs(w))
-    if angle < 1e-8:
-        return np.zeros(3)
-    s = np.sqrt(1 - w * w)
-    if s < 1e-8:
-        return np.zeros(3)
-    axis = q[1:] / s
-    return axis * angle * np.sign(w if w != 0 else 1.0)
-
-
-def _topological_order(parents: list[int]) -> list[int]:
-    """返回拓扑序（父在子之前）。pelvis（index 0）与无父节点排最前。"""
-    n = len(parents)
-    order: list[int] = []
-    visited = [False] * n
-
-    def visit(node: int) -> None:
-        if visited[node]:
-            return
-        visited[node] = True
-        p = parents[node]
-        if node != 0 and p >= 0:
-            visit(p)
-        order.append(node)
-
-    for i in range(n):
-        visit(i)
-    return order
-
-
-def _infer_parents(body_names: list[str]) -> list[int]:
-    """按 Q1 URDF 的连杆命名推断父子关系。
-
-    命名规律（来自 primebot-q1-urdf/urdf/q1_v3.urdf）：
-      pelvis → torso_link → (waist_roll_link) → 四肢各链
-      left/right_hip_* → knee → ankle_*
-      left/right_shoulder_* → elbow → wrist_yaw
-      head_link 挂 torso_link
-    无法识别时返回 -1（调用方按挂根处理）。
-    """
-    parents = [-1] * len(body_names)
-    idx = {n: i for i, n in enumerate(body_names)}
-
-    def setp(child: str, parent: str) -> None:
-        if child in idx and parent in idx:
-            parents[idx[child]] = idx[parent]
-
-    # 躯干链
-    setp("torso_link", "pelvis")
-    setp("waist_roll_link", "torso_link")
-    setp("waist_yaw_link", "waist_roll_link")
-    setp("head_link", "torso_link")
-    # 腿（hip → knee → ankle）
-    for side in ("left", "right"):
-        setp(f"{side}_hip_pitch_link", "pelvis")
-        setp(f"{side}_hip_roll_link", f"{side}_hip_pitch_link")
-        setp(f"{side}_hip_yaw_link", f"{side}_hip_roll_link")
-        setp(f"{side}_knee_link", f"{side}_hip_yaw_link")
-        setp(f"{side}_ankle_pitch_link", f"{side}_knee_link")
-        setp(f"{side}_ankle_roll_link", f"{side}_ankle_pitch_link")
-        # 臂（shoulder → elbow → wrist）
-        setp(f"{side}_shoulder_pitch_link", "torso_link")
-        setp(f"{side}_shoulder_roll_link", f"{side}_shoulder_pitch_link")
-        setp(f"{side}_shoulder_yaw_link", f"{side}_shoulder_roll_link")
-        setp(f"{side}_elbow_link", f"{side}_shoulder_yaw_link")
-        setp(f"{side}_wrist_yaw_link", f"{side}_elbow_link")
-    return parents
-
-
-# ---------- 校验 ----------
+# ---------- 校验（完整版在 verify_npz.py，这里是轻量内联） ----------
 
 def verify_npz(path: Path) -> list[str]:
-    """校验 mjlab npz 的结构与数值健康度，返回问题列表（空 = 通过）。"""
+    """结构 + 骨长校验；完整检查请用 scripts/verify_npz.py。"""
     problems: list[str] = []
     d = np.load(path, allow_pickle=True)
-
-    required = {
-        "fps", "joint_pos", "joint_vel", "body_pos_w", "body_quat_w",
-        "body_lin_vel_w", "body_ang_vel_w",
-    }
-    missing = required - set(d.keys())
-    if missing:
-        problems.append(f"缺字段: {sorted(missing)}")
+    required = {"fps", "joint_pos", "joint_vel", "body_pos_w", "body_quat_w",
+                "body_lin_vel_w", "body_ang_vel_w"}
+    if required - set(d.keys()):
+        problems.append(f"缺字段: {sorted(required - set(d.keys()))}")
         return problems
 
-    jp = d["joint_pos"]
-    bq = d["body_quat_w"]
-    bp = d["body_pos_w"]
-
+    jp, bp, bq = d["joint_pos"], d["body_pos_w"], d["body_quat_w"]
     if jp.ndim != 2 or jp.shape[1] != 22:
         problems.append(f"joint_pos 形状异常: {jp.shape}，期望 (T,22)")
     if bq.ndim != 3 or bq.shape[2] != 4:
         problems.append(f"body_quat_w 应为 (T,26,4)，实际 {bq.shape}")
-    if bp.ndim != 3 or bp.shape[2] != 3:
-        problems.append(f"body_pos_w 应为 (T,26,3)，实际 {bp.shape}")
-    if jp.shape[0] != bp.shape[0] or jp.shape[0] != bq.shape[0]:
-        problems.append(f"帧数不一致: joint_pos {jp.shape[0]} vs body_pos_w {bp.shape[0]} vs body_quat_w {bq.shape[0]}")
-    if not (np.all(np.isfinite(jp)) and np.all(np.isfinite(bp)) and np.all(np.isfinite(bq))):
+    if not (np.all(np.isfinite(jp)) and np.all(np.isfinite(bp))):
         problems.append("存在 NaN/Inf")
-    # 四元数归一化
     norms = np.linalg.norm(bq, axis=-1)
     if not np.allclose(norms, 1.0, atol=1e-3):
-        problems.append(f"四元数未归一化（norm 范围 {norms.min():.4f}~{norms.max():.4f}）")
-    # 关节限位（Q1 官方 URDF 的合理范围，超出说明重定向可能失真）
-    limits = {
-        "hip": (-3.14, 3.14), "knee": (-0.5, 2.6), "ankle": (-0.9, 0.9),
-        "shoulder": (-3.14, 3.14), "elbow": (-1.6, 1.8), "waist": (-3.14, 3.14),
-    }
-    if "joint_names" in d:
-        names = [str(x) for x in d["joint_names"].tolist()]
-        for j, name in enumerate(names):
-            for key, (lo, hi) in limits.items():
-                if key in name:
-                    col = jp[:, j]
-                    if col.min() < lo - 0.35 or col.max() > hi + 0.35:
-                        problems.append(f"关节 {name} 超限 [{col.min():.2f},{col.max():.2f}]（参考 {lo}~{hi}）")
-                    break
+        problems.append(f"四元数未归一化（{norms.min():.4f}~{norms.max():.4f}）")
+
+    # 骨长恒定：刚性骨架的任一父子连杆间距必须恒定。这一条能抓住
+    # "FK 语义错误"这类结构校验查不出来的问题。
+    if "body_names" in d:
+        names = [str(x) for x in d["body_names"].tolist()]
+        for child, parent in (("head_link", "torso_link"), ("left_knee_link", "left_hip_yaw_link")):
+            if child in names and parent in names:
+                L = np.linalg.norm(bp[:, names.index(child)] - bp[:, names.index(parent)], axis=-1)
+                if L.max() - L.min() > 5e-3:
+                    problems.append(
+                        f"骨长 {parent}→{child} 不恒定（{L.min():.3f}~{L.max():.3f} m），FK 可能损坏")
     return problems
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="GMR npz → mjlab npz 转换")
+    parser = argparse.ArgumentParser(description="GMR npz → mjlab npz 转换（透传，不做 FK）")
     parser.add_argument("input", type=Path, help="GMR 重定向输出的 .npz")
     parser.add_argument("-o", "--output", type=Path, default=None, help="输出路径（默认同名 _mjlab.npz）")
     parser.add_argument("--fps", type=float, default=MJLAB_FPS, help="目标帧率（mjlab 基准 50）")
     parser.add_argument("--verify", action="store_true", help="转换后校验")
+    parser.add_argument("--no-anchor", dest="anchor", action="store_false",
+                        help="不把 pelvis 首帧 x/y 平移到原点")
     args = parser.parse_args()
 
     dst = args.output or args.input.with_name(args.input.stem + "_mjlab.npz")
-    summary = convert(args.input, dst, args.fps, args.verify)
+    summary = convert(args.input, dst, args.fps, args.verify, args.anchor)
     print(f"[OK] {summary['src']} -> {summary['dst']}")
     print(f"     {summary['src_fps']}fps → {summary['dst_fps']}fps, "
-          f"{summary['frames_out']} 帧, {summary['joints']} 关节, {summary['bodies']} body")
+          f"{summary['frames_out']} 帧, {summary['joints']} 关节, {summary['bodies']} body, "
+          f"锚定={'是' if summary['anchored'] else '否'}")
     if "verify" in summary:
         if summary["verify"] == "OK":
             print("     校验: OK")
