@@ -202,7 +202,7 @@ def main() -> None:
     parser.add_argument("--output", default=None, help="输出 JSON 路径")
     parser.add_argument(
         "--official-stack",
-        default="/autodl-tmp/repos/primebot_rl_mjlab",
+        default="/root/autodl-tmp/repos/primebot_rl_mjlab",
         help="官方 primebot_rl_mjlab 仓库路径（环境与权重来源）",
     )
     args = parser.parse_args()
