@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# 训练产物与数据（大文件不入库）
+logs/
+*.pt
+*.onnx
+*.npz
+!tasks/**/*.npz.example
+datasets/data/
+reports/*.json
+!reports/.gitkeep
+
+# 系统
+.DS_Store
+.idea/
+.vscode/
+
+# 临时
+*.tmp
+*.log
