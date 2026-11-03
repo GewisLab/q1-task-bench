@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -73,8 +74,19 @@ def phase_reference(args) -> int:
     from scripts.train import TrainConfig
 
     ckpt_dir = Path(args.checkpoint).resolve()
-    pt = sorted(ckpt_dir.glob("model_*.pt"))[-1]
-    print(f"[INFO] checkpoint: {pt}")
+    # checkpoint 必须按**迭代数数值**取最新。用 sorted()[-1] 是错的：
+    # model_0 / model_1000 / model_500 的字典序把 model_500 排到最后，
+    # 于是拿到 model_500 的权重去对 model_1000 导出的 ONNX，差出 1.5 浑然不觉。
+    pts = list(ckpt_dir.glob("model_*.pt"))
+    if not pts:
+        raise FileNotFoundError(f"{ckpt_dir} 下没有 model_*.pt")
+
+    def _iter_of(p: Path) -> int:
+        m = re.search(r"model_(\d+)\.pt$", p.name)
+        return int(m.group(1)) if m else -1
+
+    pt = max(pts, key=_iter_of)
+    print(f"[INFO] checkpoint: {pt.name}（数值序最新；目录内共 {len(pts)} 个）")
 
     cfg = TrainConfig.from_task(args.task)
     cfg = replace(cfg, motion_file=str(Path(args.motion_file).resolve()),
@@ -146,8 +158,18 @@ def phase_reference(args) -> int:
     env.close()
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+
+    # 自己从选定 checkpoint 重新导出一份 ONNX。这样"torch 参考"和"ONNX 被测对象"
+    # 必然来自同一份权重，不依赖磁盘上那个 policy.onnx 恰好也是这次导出的。
+    # （官方 save() 每次存 checkpoint 都会重导 policy.onnx，但若目录里有多个
+    #   checkpoint，磁盘上那份永远只对应最后一个——靠猜就会错，见文件头注释。）
+    onnx_path = args.output.with_name("policy_ref.onnx")
+    runner.export_policy_to_onnx(str(onnx_path.parent), onnx_path.name)
+    print(f"[INFO] 已从 {pt.name} 重新导出 {onnx_path}")
+
     np.savez(args.output, obs=obs_sel, actions_torch=act,
-             checkpoint=str(pt), task=args.task)
+             checkpoint=str(pt), task=args.task,
+             policy_onnx=str(onnx_path))
     print(f"[INFO] 参考动作 {act.shape}；ground truth 已写入 {args.output}")
 
     # 记录观测统计，供 phase=onnx  sanity check 分布没跑偏
@@ -173,6 +195,13 @@ def phase_onnx(args) -> int:
     ref = np.load(args.reference, allow_pickle=True)
     obs, act_torch = ref["obs"], ref["actions_torch"]
     print(f"[INFO] ground truth: obs {obs.shape}, actions {act_torch.shape}")
+    print(f"[INFO] 来自 checkpoint: {str(ref['checkpoint'])}")
+
+    # 默认测参考阶段**自己重新导出**的那份，保证与 torch 参考同源。
+    # 想验证磁盘上官方的 policy.onnx，用 --policy 显式指定。
+    if args.policy is None:
+        args.policy = str(ref["policy_onnx"])
+    print(f"[INFO] 被测 ONNX: {args.policy}")
 
     # ---- 图结构 ----
     import onnx
@@ -309,7 +338,7 @@ def main() -> int:
     p.add_argument("--max-samples", type=int, default=2048)
     p.add_argument("--seed", type=int, default=7)
     # onnx
-    p.add_argument("--policy", help="policy.onnx 路径")
+    p.add_argument("--policy", help="policy.onnx 路径；缺省用 reference 阶段重新导出的那份")
     p.add_argument("--reference", help="phase=reference 产出的 npz")
     p.add_argument("--tol", type=float, default=1e-5)
     p.add_argument("--batches", type=int, nargs="+", default=[1, 8, 64, 4096])
@@ -322,8 +351,8 @@ def main() -> int:
         if not args.checkpoint:
             p.error("--phase reference 需要 --checkpoint")
         return phase_reference(args)
-    if not args.policy or not args.reference:
-        p.error("--phase onnx 需要 --policy 和 --reference")
+    if not args.reference:
+        p.error("--phase onnx 需要 --reference（--policy 缺省用 reference 阶段重新导出的那份）")
     return phase_onnx(args)
 
 
