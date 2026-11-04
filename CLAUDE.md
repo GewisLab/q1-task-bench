@@ -38,14 +38,18 @@ datasets/
 benchmark/
   protocol.py             统一 benchmark 协议（指标定义 + 两种运行模式）
   run_benchmark.py        统一入口（分派到各专项脚本）
-ascend/         昇腾 NPU 侧（2026-11-04 由 GewisLab/primebot-ascend 合入）
-  src/q1_ascend/devices.py    设备解析（PRIMEBOT_DEVICE → CUDA_VISIBLE
-                               → ASCEND_RT → cpu，与上游优先级一致）
-  src/q1_ascend/envs/         NPU 跟踪环境与 VecEnv 封装
+ascend/         昇腾 NPU 侧（2026-11-04 由 GewisLab/primebot-ascend 合入并重构）
+  src/q1_ascend/devices.py       设备解析（PRIMEBOT_DEVICE → CUDA_VISIBLE
+                                  → ASCEND_RT → cpu，与上游优先级一致）
+  src/q1_ascend/envs/            NPU 跟踪环境与 VecEnv 封装
   src/q1_ascend/training/ppo.py  NPU PPO
-  src/q1_ascend/kernels/       NPU 侧 reward 算子
-  src/q1_ascend/sim2sim.py     sim2sim + ONNX 导出
-  docs/PARITY_REPORT.md        GPU/NPU 对标报告
+  src/q1_ascend/kernels/          NPU 侧 reward 算子
+  src/q1_ascend/sim2sim.py        sim2sim + ONNX 导出
+  src/q1_ascend/benchmark.py      GPU/NPU 统一评测（同一份代码两种设备）
+  src/q1_ascend/tools/            evaluate / parity / plot
+  tests/                         环境与 VecEnv 测试
+  报告见 reports/ascend_*.md，方案见 docs/ascend_*.md
+  （重构：删除与 tools/ 重复的 scripts/ CLI 包装层 6 个文件；文档按性质归位）
 reports/        基线报告与对标报告
 docs/           Q1_BRAIN_PLAN.md（四阶段方案）
 ```
