@@ -1,0 +1,15 @@
+upstream/
+.venv*/
+__pycache__/
+*.pyc
+.DS_Store
+*.tar.gz
+.pytest_cache/
+
+# 日志：保留训练/对标文本日志，checkpoint 不进 git
+logs/**
+!logs/training/
+!logs/training/**
+!logs/parity/
+!logs/parity/**
+logs/**/*.pt

@@ -10,6 +10,7 @@
 | 数据集转换脚本（BVH→Q1 npz） | 复制 Q1 官方资产（MJCF/URDF/motion 无 LICENSE，只引用） |
 | 统一 benchmark 协议 | 自建训练框架（用官方 mjlab/rsl_rl） |
 | GPU/NPU 对标报告 | 长期持有上游 fork（需改动走临时 fork + PR） |
+| NPU 侧适配（`ascend/`） | 在官方仓库里直接改代码 |
 
 ## Q1 本体基准（写配置时的事实依据）
 
@@ -36,6 +37,15 @@ datasets/
     batch_retarget_lafan1.sh  批量重定向入口（幂等，可断点续跑）
 benchmark/
   protocol.py             统一 benchmark 协议（指标定义 + 两种运行模式）
+  run_benchmark.py        统一入口（分派到各专项脚本）
+ascend/         昇腾 NPU 侧（2026-11-04 由 GewisLab/primebot-ascend 合入）
+  src/q1_ascend/devices.py    设备解析（PRIMEBOT_DEVICE → CUDA_VISIBLE
+                               → ASCEND_RT → cpu，与上游优先级一致）
+  src/q1_ascend/envs/         NPU 跟踪环境与 VecEnv 封装
+  src/q1_ascend/training/ppo.py  NPU PPO
+  src/q1_ascend/kernels/       NPU 侧 reward 算子
+  src/q1_ascend/sim2sim.py     sim2sim + ONNX 导出
+  docs/PARITY_REPORT.md        GPU/NPU 对标报告
 reports/        基线报告与对标报告
 docs/           Q1_BRAIN_PLAN.md（四阶段方案）
 ```

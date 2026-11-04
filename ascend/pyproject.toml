@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "q1-ascend"
+version = "0.1.0"
+description = "Q1 humanoid motion-tracking training on Ascend NPU (CPU physics + NPU policy)"
+requires-python = ">=3.10"
+dependencies = ["numpy", "mujoco>=3.7"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
