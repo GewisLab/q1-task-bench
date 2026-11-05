@@ -5,6 +5,7 @@
 """
 import numpy as np
 
+from q1_ascend.envs.tracking_env import OBS_DIM
 from q1_ascend.envs.vec_env import MultiProcessVecEnv
 
 
@@ -14,7 +15,7 @@ def main():
 
     env = MultiProcessVecEnv(num_envs=num_envs, num_workers=num_workers, seed=0)
     obs = env.reset()
-    assert obs.shape == (num_envs, 122), obs.shape
+    assert obs.shape == (num_envs, OBS_DIM), obs.shape
 
     rng = np.random.default_rng(0)
     acts = (rng.standard_normal((num_envs, 22)) * 0.3).astype(np.float32)
