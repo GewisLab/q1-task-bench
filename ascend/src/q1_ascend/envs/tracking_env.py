@@ -7,9 +7,9 @@
   - 奖励 9 项（6 motion + action_rate + joint_limit + self_collision），权重/std 与 Q1 配置一致
   - 终止：time_out / anchor_pos_z(0.25) / anchor_ori 重力差(0.7) / ee_body_pos_z(0.15) / nan
   - 动作：ctrl = default_joint_pos + action * 0.25；timestep 0.002，decimation 10
-  - 观测（actor）：ref_joint_pos(22) + ref_joint_vel(22) + anchor_ori_b(6)
+  - 观测（actor）：ref_joint_pos(22) + ref_joint_vel(22) + ref_anchor_gravity(3)
     + projected_gravity(3) + base_ang_vel(3) + joint_pos_rel(22) + joint_vel_rel(22)
-    + last_action(22) = 122 维
+    + last_action(22) = 119 维
 
 已知偏离（记为 TODO，M5 对齐）：
   - 观测噪声未加（mjlab 用 GaussianNoise 注入，训练时可忽略）
