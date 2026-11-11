@@ -18,10 +18,10 @@ os.environ.setdefault("OMP_NUM_THREADS", "8")
 
 import numpy as np
 
-sys.path.insert(0, os.environ.get("PRIMEBOT_SRC", "/workspace/q1-ascend/gewislab/primebot_rl_mjlab"))
-sys.path.insert(0, os.environ.get("MJLAB_SRC", "/workspace/q1-ascend/gewislab/mjlab"))
+sys.path.insert(0, os.environ.get("PRIMEBOT_SRC", "/workspace/q1-ascend/upstream/primebot_rl_mjlab"))
+sys.path.insert(0, os.environ.get("MJLAB_SRC", "/workspace/q1-ascend/upstream/mjlab"))
 
-MOTION = "/workspace/q1-ascend/gewislab/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz"
+MOTION = "/workspace/q1-ascend/assets/motions/q1/q1_getUp.npz"
 
 
 def build_mjlab_env(num_envs=1):

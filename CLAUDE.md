@@ -38,6 +38,9 @@ datasets/
 benchmark/
   protocol.py             统一 benchmark 协议（指标定义 + 两种运行模式）
   run_benchmark.py        统一入口（分派到各专项脚本）
+scripts/（ascend/scripts/）
+  train.py                NPU/CPU 训练入口（设备解析 + 官方对齐超参）
+  sync_assets.sh          官方 Q1 资产同步到本机缓存（仅引用不分发）
 ascend/         昇腾 NPU 侧（2026-11-04 由 GewisLab/primebot-ascend 合入并重构）
   src/q1_ascend/devices.py       设备解析（PRIMEBOT_DEVICE → CUDA_VISIBLE
                                   → ASCEND_RT → cpu，与上游优先级一致）
@@ -49,9 +52,12 @@ ascend/         昇腾 NPU 侧（2026-11-04 由 GewisLab/primebot-ascend 合入�
   src/q1_ascend/tools/            evaluate / parity / plot
   tests/                         环境与 VecEnv 测试
   报告见 reports/ascend_*.md，方案见 docs/ascend_*.md
-  （重构：删除与 tools/ 重复的 scripts/ CLI 包装层 6 个文件；文档按性质归位）
+  （2026-11-04 重构删掉了与 tools/ 重复的 CLI 包装层；2026-11-11 只补回
+   train.py 训练入口与 sync_assets.sh 资产同步，这两个 tools/ 里没有对应物）
 reports/        基线报告与对标报告
-docs/           Q1_BRAIN_PLAN.md（四阶段方案）
+docs/           Q1_BRAIN_PLAN.md（原四阶段方案）
+                Q1_NEXT_BRAIN_PLAN.md（下一代大脑：动作库 500+ → SuperMimic
+                世界模型 → π0.5 教师 + 轻量 VLA 学生，2026-11-11）
 ```
 
 ## 工程约定（踩坑换来的）

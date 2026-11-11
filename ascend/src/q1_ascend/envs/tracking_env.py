@@ -24,28 +24,28 @@ import mujoco
 import numpy as np
 
 def _resolve_asset(env_key: str, default_rel: str) -> str:
-    """资源路径解析：环境变量优先；否则在本机常见位置查找；找不到给出明确提示。
+    """资源路径解析：环境变量优先；否则按本机资产缓存 / 上游 clone 布局查找。
 
     Q1 资产（MJCF/motion）来自启元官方仓库（无 LICENSE，仅引用不复制），
-    因此不在本仓库内置，需要通过 Q1_XML / Q1_MOTION 指定，或保持本机
-    primebot_rl_mjlab 的默认布局。
+    因此不在本仓库内置。本机缓存位于 /workspace/q1-ascend/assets/q1/，
+    由 scripts/sync_assets.sh 从上游 primebot_rl_mjlab 同步。
     """
     val = os.environ.get(env_key)
     if val:
         return val
-    for root in ("/workspace/q1-ascend/gewislab", "/workspace/q1-ascend/upstream",
+    for root in ("/workspace/q1-ascend/assets/q1", "/workspace/q1-ascend/upstream",
                  os.path.expanduser("~/primebot_rl_mjlab")):
-        path = os.path.join(root, "primebot_rl_mjlab", default_rel)
+        path = os.path.join(root, default_rel)
         if os.path.exists(path):
             return path
     raise FileNotFoundError(
         f"找不到 Q1 资源（{env_key} / {default_rel}）。请设置环境变量 "
-        f"{env_key} 指向启元官方 primebot_rl_mjlab 仓库中的对应文件。"
+        f"{env_key}，或运行 scripts/sync_assets.sh 同步官方资产。"
     )
 
 
-XML = _resolve_asset("Q1_XML", "src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml")
-MOTION = _resolve_asset("Q1_MOTION", "src/assets/motions/q1/q1_getUp.npz")
+XML = _resolve_asset("Q1_XML", "robots/q1_v3/xml/q1_v3_mc_without_scene.xml")
+MOTION = _resolve_asset("Q1_MOTION", "motions/q1/q1_getUp.npz")
 
 ANCHOR_BODY = "pelvis"
 # 与 Q1 env_cfgs 的 motion_cmd.body_names 一致（14 个 body）

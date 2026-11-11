@@ -43,23 +43,32 @@ docs/                   # 技术文档（保留）
 pip install -r requirements.txt
 pip install -e .
 
-# GPU（官方栈路径， mujoco_warp CUDA 后端）
+# 0) 官方 Q1 资产（MJCF/motion，仅引用不分发）
+bash scripts/sync_assets.sh        # 同步到 /workspace/q1-ascend/assets/q1/
+
+# 1) NPU 训练（原生 MuJoCo CPU 物理 + torch_npu 策略）
+PRIMEBOT_DEVICE=npu:0 python scripts/train.py --num-envs 2304 --workers 64 \
+    --iterations 3000 --logdir logs/training
+
+# 2) GPU 路径（策略 cuda，物理仍为原生 MuJoCo；官方 warp 栈另有其入口）
 PRIMEBOT_DEVICE=cuda:0 python scripts/train.py --num-envs 4096
 
-# NPU（原生 MuJoCo 后端，策略上卡）
-PRIMEBOT_DEVICE=npu:0 python scripts/train.py --num-envs 2304 --workers 64
-
-# 统一 benchmark（两侧同一命令）
-python scripts/benchmark.py --task Q1-Tracking-No-State-Estimation --episodes 100
+# 3) 冒烟（CPU，几个 iteration）
+python scripts/train.py --device cpu --num-envs 32 --workers 4 --iterations 3
 ```
+
+资产解析顺序：`Q1_XML` / `Q1_MOTION` 环境变量 > 本机缓存
+`/workspace/q1-ascend/assets/q1/` > `~/primebot_rl_mjlab`。
+parity 对标还需要官方 mjlab + primebot_rl_mjlab 两个 clone，跑前现拉：
+`git clone https://atomgit.com/PrimebotTech/{mjlab,primebot_rl_mjlab}.git /workspace/q1-ascend/upstream/`
 
 ## 设备解析规则
 
-| 环境变量 | 结果 |
+| 输入 | 结果 |
 |---|---|
-| `PRIMEBOT_DEVICE=npu:0` | 策略 npu:0，仿真 cpu |
-| `PRIMEBOT_DEVICE=cuda:0` | 策略 cuda:0，仿真 cuda:0 |
-| `CUDA_VISIBLE_DEVICES=0` | 策略 cuda:0，仿真 cuda:0（原有行为） |
+| `--device npu:0` | 策略 npu:0，仿真 cpu |
+| `PRIMEBOT_DEVICE=cuda:0` | 策略 cuda:0，仿真 cuda:0（本仓库训练路径物理固定走原生 MuJoCo CPU，该字段仅表征解析结果） |
+| `CUDA_VISIBLE_DEVICES=0` | 策略 cuda:0，仿真 cpu（原有行为） |
 | `ASCEND_RT_VISIBLE_DEVICES=0` | 策略 npu:0，仿真 cpu |
 | 均未设置 | cpu |
 

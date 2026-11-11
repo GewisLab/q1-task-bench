@@ -78,7 +78,9 @@ class PPOConfig:
     max_grad_norm: float = 1.0
     hidden: tuple = (512, 256, 128)
     seed: int = 42
-    device: str = "npu:0"
+    # None = 按设备解析规则走（PRIMEBOT_DEVICE > CUDA_VISIBLE_DEVICES
+    # > ASCEND_RT_VISIBLE_DEVICES > cpu）；显式写 "npu:0"/"cuda:0" 则优先
+    device: str | None = None
     logdir: str = "logs/training"
     save_every: int = 50
     resume: str | None = None
