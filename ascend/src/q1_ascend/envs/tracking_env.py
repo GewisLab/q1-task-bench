@@ -19,9 +19,13 @@
 from __future__ import annotations
 
 import os
+import re
 
 import mujoco
 import numpy as np
+
+from .motion_library import MotionLibrary
+
 
 def _resolve_asset(env_key: str, default_rel: str) -> str:
     """资源路径解析：环境变量优先；否则按本机资产缓存 / 上游 clone 布局查找。
@@ -175,8 +179,6 @@ def yaw_quat(q: np.ndarray) -> np.ndarray:
     return np.array([np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)])
 
 
-import re
-
 FEET_RE = re.compile(r"^(left|right)_foot[1-7]_collision$")
 COLLISION_RE = re.compile(r".*_collision$")
 
@@ -235,7 +237,7 @@ class Q1TrackingEnv:
 
     def __init__(self, nenv: int, seed: int = 0, joint_noise: float = 0.1,
                  start_mode: str = "uniform", obs_noise: bool = False,
-                 act_delay_max: int = 0):
+                 act_delay_max: int = 0, motion_library: str | None = None):
         self.model = build_q1_model(XML)
         m = self.model
         self.nenv = nenv
@@ -243,6 +245,8 @@ class Q1TrackingEnv:
         self.joint_noise = joint_noise
         self.start_mode = start_mode
         self.obs_noise = obs_noise
+        # 多动作库（None = 单文件路径，用于对标/评估）
+        self.lib = MotionLibrary(motion_library) if motion_library else None
         # 官方 GaussianNoise：motion_anchor_ori_b 0.115、projected_gravity 0.029、
         # base_ang_vel 0.115、joint_pos 0.0058、joint_vel 1.0
         self.obs_noise_stds = np.array([0.115, 0.029, 0.115, 0.0058, 1.0])
@@ -325,35 +329,10 @@ class Q1TrackingEnv:
         self._force_buf = np.zeros(6)
 
         # motion 数据
-        md = np.load(MOTION)
-        self.m_joint_pos = md["joint_pos"].astype(np.float64)
-        self.m_joint_vel = md["joint_vel"].astype(np.float64)
-        self.m_body_pos = md["body_pos_w"].astype(np.float64)
-        self.m_body_quat = md["body_quat_w"].astype(np.float64)
-        self.m_body_lin = md["body_lin_vel_w"].astype(np.float64)
-        self.m_body_ang = md["body_ang_vel_w"].astype(np.float64)
-        self.m_fps = float(md["fps"][0])
-        self.m_len_orig = self.m_joint_pos.shape[0]
-        self.m_dt = 1.0 / self.m_fps
-
-        # 官方 MotionLoader：copy_motion_end=True 时把末帧重复 4.8 秒
-        copy_frames = int(self.m_fps * 4.8)
-        if copy_frames > 0:
-            self.m_joint_pos = np.concatenate([self.m_joint_pos, np.repeat(self.m_joint_pos[-1:], copy_frames, 0)])
-            self.m_joint_vel = np.concatenate([self.m_joint_vel, np.repeat(self.m_joint_vel[-1:], copy_frames, 0)])
-            self.m_body_pos = np.concatenate([self.m_body_pos, np.repeat(self.m_body_pos[-1:], copy_frames, 0)])
-            self.m_body_quat = np.concatenate([self.m_body_quat, np.repeat(self.m_body_quat[-1:], copy_frames, 0)])
-            self.m_body_lin = np.concatenate([self.m_body_lin, np.repeat(self.m_body_lin[-1:], copy_frames, 0)])
-            self.m_body_ang = np.concatenate([self.m_body_ang, np.repeat(self.m_body_ang[-1:], copy_frames, 0)])
-        self.m_len = self.m_joint_pos.shape[0]
-
-        # 官方 adaptive 采样：按失败 bin 加权 + 均匀比例 0.1 + alpha 平滑
-        self.adaptive_alpha = 0.001
-        self.adaptive_uniform_ratio = 0.1
-        if self.start_mode == "adaptive":
-            self.bin_count = int(self.m_len // (1.0 / (SIM_DT * DECIMATION))) + 1
-            self.bin_failed = np.zeros(self.bin_count, dtype=np.float64)
-            self._cur_bin_failed = np.zeros(self.bin_count, dtype=np.float64)
+        if self.lib is not None:
+            self._init_motion_library()
+        else:
+            self._init_single_motion()
 
         if self.act_delay_max > 0:
             self._act_len = self.act_delay_max + 1
@@ -381,16 +360,115 @@ class Q1TrackingEnv:
         self._vel_buf = np.zeros(6)
         self.reset_all()
 
-    # ---------------- motion ----------------
-    def _motion_at(self, t: float) -> dict:
-        idx = min(int(t / self.m_dt), self.m_len - 1)
+    # ---------------- motion 初始化 ----------------
+    def _init_single_motion(self) -> None:
+        """单文件路径（对标/评估用）：Q1_MOTION 指向一个 mjlab npz。"""
+        md = np.load(MOTION)
+        self.m_joint_pos = md["joint_pos"].astype(np.float64)
+        self.m_joint_vel = md["joint_vel"].astype(np.float64)
+        self.m_body_pos = md["body_pos_w"].astype(np.float64)
+        self.m_body_quat = md["body_quat_w"].astype(np.float64)
+        self.m_body_lin = md["body_lin_vel_w"].astype(np.float64)
+        self.m_body_ang = md["body_ang_vel_w"].astype(np.float64)
+        self.m_fps = float(md["fps"][0])
+        self.m_len_orig = self.m_joint_pos.shape[0]
+        self.m_dt = 1.0 / self.m_fps
+
+        # 官方 MotionLoader：copy_motion_end=True 时把末帧重复 4.8 秒
+        copy_frames = int(self.m_fps * 4.8)
+        if copy_frames > 0:
+            self.m_joint_pos = np.concatenate([self.m_joint_pos, np.repeat(self.m_joint_pos[-1:], copy_frames, 0)])
+            self.m_joint_vel = np.concatenate([self.m_joint_vel, np.repeat(self.m_joint_vel[-1:], copy_frames, 0)])
+            self.m_body_pos = np.concatenate([self.m_body_pos, np.repeat(self.m_body_pos[-1:], copy_frames, 0)])
+            self.m_body_quat = np.concatenate([self.m_body_quat, np.repeat(self.m_body_quat[-1:], copy_frames, 0)])
+            self.m_body_lin = np.concatenate([self.m_body_lin, np.repeat(self.m_body_lin[-1:], copy_frames, 0)])
+            self.m_body_ang = np.concatenate([self.m_body_ang, np.repeat(self.m_body_ang[-1:], copy_frames, 0)])
+        self.m_len = self.m_joint_pos.shape[0]
+        self._motion = None
+
+        # 官方 adaptive 采样：按失败 bin 加权 + 均匀比例 0.1 + alpha 平滑
+        self.adaptive_alpha = 0.001
+        self.adaptive_uniform_ratio = 0.1
+        if self.start_mode == "adaptive":
+            self.bin_count = int(self.m_len // (1.0 / (SIM_DT * DECIMATION))) + 1
+            self.bin_failed = np.zeros(self.bin_count, dtype=np.float64)
+            self._cur_bin_failed = np.zeros(self.bin_count, dtype=np.float64)
+        self.cur_motion = np.zeros(self.nenv, dtype=np.int64)
+
+    def _init_motion_library(self) -> None:
+        """多动作路径：动作库 mmap，按回合先采动作再采起始帧。
+
+        与官方 MotionCommand 的两级采样对齐：
+          1. 采动作——权重 = 该动作失败率 + 均匀比例（adaptive 模式），否则均匀
+          2. 采起始帧——在该动作内部按失败 bin 加权（adaptive），否则均匀
+        bin 宽 = 1 控制步 = 20 ms，与单文件路径同公式。
+        """
+        lib = self.lib
+        self._motion_cache: dict[int, dict] = {}
+        self.m_dt = 1.0 / float(np.median(lib.fps))
+        self.adaptive_alpha = 0.001
+        self.adaptive_uniform_ratio = 0.1
+
+        # 每个动作一套 bin（变长，用偏移拼成扁平数组）
+        self.bin_offsets = lib.bin_offsets.copy()
+        self.bin_failed = np.zeros(lib.total_bins, dtype=np.float64)
+        self._cur_bin_failed = np.zeros(lib.total_bins, dtype=np.float64)
+
+        # 动作级失败率（adaptive 采样用）
+        self.motion_fail = np.zeros(lib.M, dtype=np.float64)
+        self.motion_count = np.zeros(lib.M, dtype=np.float64)
+        self.cur_motion = np.zeros(self.nenv, dtype=np.int64)
+
+    def _motion_data(self, mid: int) -> dict:
+        """取第 mid 个动作的字段。
+
+        库路径直接返回 mmap **视图**（float32），不做 bulk dtype 转换——
+        实测转换一遍要 1.8 MB 内存流量，缓存打miss 时会把 mmap 抖动放大成
+        数量级级的 slowdown。下游与 float64 的机器人状态混算时 numpy 会自动
+        升级，精度不受影响（float32 的 ~1e-7 远小于对标残差）。
+        """
+        if self.lib is not None:
+            cached = self._motion_cache.get(mid)
+            if cached is None:
+                s = self.lib.slice(mid)
+                cached = {
+                    "joint_pos": s["joint_pos"],
+                    "joint_vel": s["joint_vel"],
+                    "body_pos": s["body_pos_w"],
+                    "body_quat": s["body_quat_w"],
+                    "body_lin": s["body_lin_vel_w"],
+                    "body_ang": s["body_ang_vel_w"],
+                    "fps": s["fps"],
+                    "len": s["len"],
+                    "orig_len": s["orig_len"],
+                }
+                if len(self._motion_cache) >= 32:
+                    self._motion_cache.pop(next(iter(self._motion_cache)))
+                self._motion_cache[mid] = cached
+            return cached
         return {
-            "joint_pos": self.m_joint_pos[idx],
-            "joint_vel": self.m_joint_vel[idx],
-            "body_pos": self.m_body_pos[idx],
-            "body_quat": self.m_body_quat[idx],
-            "body_lin": self.m_body_lin[idx],
-            "body_ang": self.m_body_ang[idx],
+            "joint_pos": self.m_joint_pos,
+            "joint_vel": self.m_joint_vel,
+            "body_pos": self.m_body_pos,
+            "body_quat": self.m_body_quat,
+            "body_lin": self.m_body_lin,
+            "body_ang": self.m_body_ang,
+            "fps": self.m_fps,
+            "len": self.m_len,
+            "orig_len": self.m_len_orig,
+        }
+
+    def _ref_at(self, t: float, i: int) -> dict:
+        """第 i 个环境在时刻 t 的参考帧（按它当前所处的动作取）。"""
+        md = self._motion_data(int(self.cur_motion[i]))
+        idx = min(int(t * md["fps"]), md["len"] - 1)
+        return {
+            "joint_pos": md["joint_pos"][idx],
+            "joint_vel": md["joint_vel"][idx],
+            "body_pos": md["body_pos"][idx],
+            "body_quat": md["body_quat"][idx],
+            "body_lin": md["body_lin"][idx],
+            "body_ang": md["body_ang"][idx],
         }
 
     # ---------------- robot ----------------
@@ -423,20 +501,50 @@ class Q1TrackingEnv:
         }
 
     # ---------------- reset ----------------
-    def _reset_one(self, i: int, t0: float | None = None) -> None:
+    def _sample_motion(self) -> int:
+        """采一个动作。adaptive 模式下权重 = 失败率 + 均匀比例，否则均匀。"""
+        if self.lib is None:
+            return 0
+        if self.start_mode == "adaptive":
+            rate = self.motion_fail / np.maximum(self.motion_count, 1.0)
+            w = rate + self.adaptive_uniform_ratio / self.lib.M
+            w = w / w.sum()
+            return int(self.rng.choice(self.lib.M, p=w))
+        return int(self.rng.integers(0, self.lib.M))
+
+    def _reset_one(self, i: int, t0: float | None = None, mid: int | None = None) -> None:
+        if mid is None:
+            mid = self._sample_motion()
+        self.cur_motion[i] = mid
+        md = self._motion_data(mid)
+        m_len, m_len_orig, m_dt = md["len"], md["orig_len"], 1.0 / md["fps"]
         if t0 is None:
             if self.start_mode == "adaptive":
-                probs = self.bin_failed + self.adaptive_uniform_ratio / self.bin_count
+                bin_count = int(m_len // (1.0 / (SIM_DT * DECIMATION))) + 1
+                if self.lib is not None:
+                    base = int(self.bin_offsets[mid])
+                    probs = self.bin_failed[base:base + bin_count] \
+                        + self.adaptive_uniform_ratio / bin_count
+                else:
+                    probs = self.bin_failed + self.adaptive_uniform_ratio / bin_count
                 probs = probs / probs.sum()
-                b = int(self.rng.choice(self.bin_count, p=probs))
+                b = int(self.rng.choice(bin_count, p=probs))
                 frac = float(self.rng.uniform(0.0, 1.0))
-                t0 = (b + frac) / self.bin_count * (self.m_len - 1) * self.m_dt
+                t0 = (b + frac) / bin_count * (m_len - 1) * m_dt
             elif self.start_mode == "uniform":
-                t0 = float(self.rng.uniform(0.0, (self.m_len_orig - 1) * self.m_dt))
+                t0 = float(self.rng.uniform(0.0, (m_len_orig - 1) * m_dt))
             else:
                 t0 = 0.0
         d = self.datas[i]
-        ref = self._motion_at(t0)
+        idx = min(int(t0 / m_dt), m_len - 1)
+        ref = {
+            "joint_pos": md["joint_pos"][idx],
+            "joint_vel": md["joint_vel"][idx],
+            "body_pos": md["body_pos"][idx],
+            "body_quat": md["body_quat"][idx],
+            "body_lin": md["body_lin"][idx],
+            "body_ang": md["body_ang"][idx],
+        }
         ai = self.body_index[self.anchor_id]
         d.qpos[:] = self.default_qpos
         d.qpos[0:3] = ref["body_pos"][ai]
@@ -485,7 +593,7 @@ class Q1TrackingEnv:
         refs = [None] * n
 
         for i, d in enumerate(self.datas):
-            ref = self._motion_at(self.t[i])
+            ref = self._ref_at(self.t[i], i)
             q_des = self.default_joint + actions[i] * ACTION_SCALE
             # 位置伺服（mjlab BuiltinPositionActuator 等效）：每 substep 重算力矩
             q = d.qpos[7:7 + self.nu]
@@ -603,11 +711,24 @@ class Q1TrackingEnv:
         # adaptive 采样：统计非超时终止所在 bin，并做 alpha 平滑
         if self.start_mode == "adaptive":
             for i in np.nonzero(dones)[0]:
+                mid = int(self.cur_motion[i]) if self.lib is not None else 0
+                if self.lib is not None:
+                    self.motion_count[mid] += 1.0
                 if self.t[i] >= EPISODE_S:
                     continue  # 超时不算失败
                 step_idx = int(self.t[i] / (SIM_DT * DECIMATION))
-                b = min(int(step_idx * self.bin_count // max(self.m_len, 1)), self.bin_count - 1)
-                self._cur_bin_failed[b] += 1.0
+                if self.lib is not None:
+                    m_len = self._motion_data(mid)["len"]
+                    bin_count = int(m_len // (1.0 / (SIM_DT * DECIMATION))) + 1
+                    base = int(self.bin_offsets[mid])
+                else:
+                    m_len = self.m_len
+                    bin_count = self.bin_count
+                    base = 0
+                b = min(int(step_idx * bin_count // max(m_len, 1)), bin_count - 1)
+                self._cur_bin_failed[base + b] += 1.0
+                if self.lib is not None:
+                    self.motion_fail[mid] += 1.0
             self.bin_failed = (self.adaptive_alpha * self._cur_bin_failed
                                + (1.0 - self.adaptive_alpha) * self.bin_failed)
             self._cur_bin_failed[:] = 0.0
@@ -616,7 +737,7 @@ class Q1TrackingEnv:
         for i in np.nonzero(dones)[0]:
             self._reset_one(int(i))
             st = self._robot_state(self.datas[i], int(i))
-            ref = self._motion_at(self.t[i])
+            ref = self._ref_at(self.t[i], i)
             obs[i] = self._obs_row(int(i), st, ref, anchor_i, self.datas[i])
 
         infos = {"terms": terms, "nan": nan_env}
@@ -649,7 +770,7 @@ class Q1TrackingEnv:
         obs = np.zeros((self.nenv, OBS_DIM), dtype=np.float32)
         for i, d in enumerate(self.datas):
             st = self._robot_state(d, i)
-            ref = self._motion_at(self.t[i])
+            ref = self._ref_at(self.t[i], i)
             obs[i] = self._obs_row(i, st, ref, anchor_i, d)
         return obs
 

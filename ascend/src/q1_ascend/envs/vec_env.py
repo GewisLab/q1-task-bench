@@ -23,12 +23,13 @@ TERM_KEYS = ("root_pos", "root_ori", "body_pos", "body_ori",
 def worker_main(rank: int, nenv: int, num_envs: int, seed: int,
                 obs_noise: bool, act_delay_max: int, start_mode: str,
                 obs_name: str, rew_name: str, done_name: str, act_name: str,
-                cmd_name: str, term_name: str, barrier):
+                cmd_name: str, term_name: str, barrier,
+                motion_library: str | None = None):
     from q1_ascend.envs.tracking_env import NU, OBS_DIM, Q1TrackingEnv
 
     env = Q1TrackingEnv(nenv=nenv, seed=seed + rank,
                         obs_noise=obs_noise, act_delay_max=act_delay_max,
-                        start_mode=start_mode)
+                        start_mode=start_mode, motion_library=motion_library)
     shms = [shared_memory.SharedMemory(name=n) for n in
             (obs_name, rew_name, done_name, act_name, cmd_name, term_name)]
     obs_shm, rew_shm, done_shm, act_shm, cmd_shm, term_shm = shms
@@ -70,7 +71,7 @@ def worker_main(rank: int, nenv: int, num_envs: int, seed: int,
 class MultiProcessVecEnv:
     def __init__(self, num_envs: int, num_workers: int, seed: int = 0,
                  obs_noise: bool = False, act_delay_max: int = 0,
-                 start_mode: str = "uniform"):
+                 start_mode: str = "uniform", motion_library: str | None = None):
         assert num_envs % num_workers == 0, "num_envs 必须能被 num_workers 整除"
         from q1_ascend.envs.tracking_env import NU, OBS_DIM
 
@@ -107,7 +108,7 @@ class MultiProcessVecEnv:
                                    self._shms["obs"].name, self._shms["rew"].name,
                                    self._shms["done"].name, self._shms["act"].name,
                                    self._shms["cmd"].name, self._shms["terms"].name,
-                                   self.barrier),
+                                   self.barrier, motion_library),
                              daemon=True)
             for r in range(num_workers)
         ]

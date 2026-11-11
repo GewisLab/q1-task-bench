@@ -87,6 +87,8 @@ class PPOConfig:
     obs_noise: bool = True          # 对齐官方训练：观测高斯噪声
     act_delay_max: int = 10         # 对齐官方：执行器延迟 0-10 步
     start_mode: str = "adaptive"    # 官方自适应分箱采样
+    # 多动作库（目录，含 .npy）。None = 单文件路径（Q1_MOTION），仅对标/评估用
+    motion_library: str | None = None
 
 
 class EmpiricalNormalizer:
@@ -163,7 +165,8 @@ def train_ppo(cfg: PPOConfig):
     env = MultiProcessVecEnv(cfg.num_envs, cfg.num_workers, seed=cfg.seed,
                              obs_noise=cfg.obs_noise,
                              act_delay_max=cfg.act_delay_max,
-                             start_mode=cfg.start_mode)
+                             start_mode=cfg.start_mode,
+                             motion_library=cfg.motion_library)
     obs = env.reset()
     act_dim = 22
     obs_dim = obs.shape[1]

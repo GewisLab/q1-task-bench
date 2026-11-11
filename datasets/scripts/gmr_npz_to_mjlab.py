@@ -81,7 +81,11 @@ MJLAB_FPS = 50.0
 NOMINAL_FPS = (24.0, 25.0, 30.0, 50.0, 60.0, 100.0, 120.0)
 
 #: Q1 模型候选路径（按优先级）。Q1_XML 环境变量优先，见模块 docstring。
+#: 本机资产缓存排最前（官方资产仅引用不分发，见 /workspace/q1-ascend/assets/README.md）
 Q1_XML_CANDIDATES = (
+    "/workspace/q1-ascend/assets/q1/robots/q1_v3/xml/q1_v3_mc.xml",
+    "/workspace/q1-ascend/upstream/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc.xml",
+    "/workspace/q1-ascend/upstream/GMR/assets/q1/xml/q1_v3_mc.xml",
     "/root/autodl-tmp/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3.xml",
     "/root/autodl-tmp/repos/GMR/assets/q1/xml/q1_v3.xml",
     "/autodl-tmp/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3.xml",

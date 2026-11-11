@@ -41,6 +41,9 @@ def main() -> None:
                     help="执行器随机延迟上限（子步），0 关闭；与官方一致为 10")
     ap.add_argument("--hidden", default="512,256,128",
                     help="策略网络宽度，逗号分隔")
+    ap.add_argument("--motion-library", default=None,
+                    help="多动作库目录（build_motion_library.py 的产物）。"
+                         "不给则走单文件路径 Q1_MOTION")
     args = ap.parse_args()
 
     hidden = tuple(int(x) for x in args.hidden.split(",") if x.strip())
@@ -58,6 +61,7 @@ def main() -> None:
         obs_noise=not args.no_obs_noise,
         act_delay_max=args.act_delay_max,
         start_mode=args.start_mode,
+        motion_library=args.motion_library,
     )
     train_ppo(cfg)
 
