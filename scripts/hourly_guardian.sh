@@ -27,6 +27,12 @@ check_and_heal() {
   local line; line="$(snapshot)"
   log "状态: $line"
 
+  # 训练质量哨兵：崩溃重启管进程退出，管不了"指标劣化但不退出"——
+  # KL 爆炸/ep_len 塌陷/熵坍缩时进程照样跑满，那种 silently degraded 更危险
+  if ! python3 "$ROOT/scripts/train_health_check.py" 2>&1 | tee -a "$STATE"; then
+    log "[WARN] 训练指标异常，见上。需要人工判断是否重启"
+  fi
+
   # 磁盘：曾经因 ENOSPC 在 iter 1014 崩过，留 5% 余量就开始清旧 checkpoint
   local disk; disk=$(df -P "$ROOT" | awk 'NR==2 {gsub("%",""); print $5}')
   if [ "${disk:-0}" -ge 90 ]; then
