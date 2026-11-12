@@ -155,7 +155,11 @@ def main() -> int:
     for i, f in enumerate(files):
         if args.limit and ok >= args.limit:
             break
-        dst = args.dst_dir / (f.stem + ".pkl")
+        # raw/<DATASET>/<SUBJECT>/<name>_poses.npz → <DATASET>__<name>.pkl
+        # 带数据集前缀：不同数据集有同名动作（CMU/KIT/BMLmovi 全有 walk 类）
+        parts = f.relative_to(args.src).parts
+        tag = parts[0] if len(parts) > 1 else "misc"
+        dst = args.dst_dir / f"{tag}__{f.stem}.pkl"
         if dst.exists():
             skip += 1
             continue
