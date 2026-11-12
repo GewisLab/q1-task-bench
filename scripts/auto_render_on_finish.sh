@@ -19,7 +19,13 @@ log() { echo "[$(date '+%F %T')] $*"; }
 
 [ -f "$MARK" ] && { log "已录过（$MARK 存在），退出"; exit 0; }
 
-TARGET="${TARGET_ITERS:-30000}"
+# 目标默认从 guardian 的实际启动参数读，避免"训练改成 60000 但这里还等 30000"，
+# 那会在 iter 30000 用半成品模型录一批视频（误触发过一次，别再犯）
+if [ -z "${TARGET_ITERS:-}" ]; then
+  TARGET_ITERS=$(ps -eo cmd | grep -oE "[t]rain_guardian.sh [0-9]+" | head -1 | awk '{print $2}')
+  TARGET_ITERS="${TARGET_ITERS:-30000}"
+fi
+TARGET="$TARGET_ITERS"
 log "等训练跑满 $TARGET 迭代（轮询 $TRAINLOG 的 iter N/M）..."
 while true; do
   # 日志里最后一个 "iter N/M"
@@ -28,11 +34,9 @@ while true; do
     log "已跑满 $cur/$TARGET"
     break
   fi
-  # 训练进程没了（跑完或被 kill）→ 用最新 checkpoint 收尾
-  if ! pgrep -f "scripts/train.py" > /dev/null; then
-    log "训练进程已不在（最后见到 iter ${cur:-?}/$TARGET），用最新 checkpoint 录"
-    break
-  fi
+  # **不能把"进程不在"当成完成**：我为跑基准停过训练，auto_render 就在那个
+  # 窗口误触发，用 iter 800 的 checkpoint 录了 12 个视频（2026-11-12 05:09）。
+  # 只认正向信号：迭代数达标。训练中途死掉就不录——拿半成品当交付更糟。
   sleep 120
 done
 

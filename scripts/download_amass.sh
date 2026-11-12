@@ -8,7 +8,7 @@ export HF_HUB_ENABLE_HF_TRANSFER=0
 
 OUT=/workspace/q1-ascend/data/amass
 PY=python3
-DATASETS="${DATASETS:-KIT BMLmovi BioMotionLab_NTroje EKUT Transitions DanceDB SFU TotalCapture HumanEva Eyes_Japan_Dataset ACCAD MPI_HDM05 SOMA}"
+DATASETS="${DATASETS:-GRAB BMLhandball HUMAN4D TCD_handMocap DFaust_67 SSM_synced MPI_mosh Transitions}"
 
 mkdir -p "$OUT"
 cd "$OUT"
