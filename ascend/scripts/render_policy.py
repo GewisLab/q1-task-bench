@@ -224,6 +224,9 @@ def main() -> int:
     ap.add_argument("--panel", default="960x540", help="单panel分辨率 宽x高")
     ap.add_argument("--steps", type=int, default=0, help="录多少控制步（0=整个动作）")
     ap.add_argument("--camera", default="side", choices=["side", "front", "top", "iso"])
+    ap.add_argument("--no-terminate", action="store_true",
+                    help="策略终止后重置并继续录，保证出满时长（演示用；"
+                         "默认终止即停，反映真实成功率）")
     ap.add_argument("--keep-frames", action="store_true", help="保留中间 PNG")
     args = ap.parse_args()
 
@@ -246,8 +249,9 @@ def main() -> int:
         else:
             rng = np.random.default_rng(0)
             mid = int(rng.integers(0, env.lib.M))
-        env.cur_motion[0] = mid
-        env.reset_all()
+        # 不能调 reset_all()：它会 _reset_one() 重新采样动作，把指定的 mid 冲掉。
+        # 直接按 mid 重置这一个环境。
+        env._reset_one(0, mid=mid)
         motion_name = env.lib.names[mid]
     else:
         if args.motion:
@@ -291,12 +295,14 @@ def main() -> int:
 
     total = args.steps or int(env.t[0] and 10.0 / 0.02) or 500
     total = args.steps if args.steps else 500
+    mid = int(env.cur_motion[0])
 
     frames_dir = Path(tempfile.mkdtemp(prefix="q1vid_"))
     print(f"[render] {motion_name} → {total} 帧 @ {pw}x{ph}，相机 {args.camera}")
 
     act = np.zeros((1, env.nu), dtype=np.float32)
     n_written = 0
+    resets = 0
     for step in range(total):
         # 策略前向
         with torch.no_grad():
@@ -343,8 +349,13 @@ def main() -> int:
 
         _, _, done, _ = env.step(act)
         if bool(done[0]):
-            print(f"[render] 第 {step} 步终止，停止录制")
-            break
+            if args.no_terminate:
+                # 同一动作重新起一回合，参考时间也回到该动作的采样起点
+                env._reset_one(0, mid=mid)
+                resets += 1
+            else:
+                print(f"[render] 第 {step} 步终止，停止录制（续了 {resets} 次）")
+                break
 
     encode(frames_dir, Path(args.out), args.fps)
     print(f"[done] {args.out}  ({n_written} 帧)")
