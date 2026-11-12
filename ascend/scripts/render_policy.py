@@ -55,6 +55,10 @@ class PanelRenderer:
 
         self.mj = mujoco
         self.model = mujoco.MjModel.from_xml_path(xml)
+        # 离屏 framebuffer 默认只有 640x480，>640 的图直接报错。
+        # 抬到目标尺寸的 1.5 倍（留余量给相机裁切），否则 1080p 录不了。
+        self.model.vis.global_.offwidth = max(int(width * 1.5), 1024)
+        self.model.vis.global_.offheight = max(int(height * 1.5), 768)
         # 71 个 geom 里只有 1 个带 matid，其余全走 geom_rgba，而默认是
         # (0.87,0.87,0.89) 的浅灰——配上灯光就是一片惨白。所以主色要写在
         # geom_rgba 上（材质那条路对 70/71 个 geom 无效，别浪费时间）。
