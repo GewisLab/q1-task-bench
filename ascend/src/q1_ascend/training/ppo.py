@@ -162,6 +162,7 @@ def train_ppo(cfg: PPOConfig):
     except Exception:
         writer = None
 
+    start_it = 0
     env = MultiProcessVecEnv(cfg.num_envs, cfg.num_workers, seed=cfg.seed,
                              obs_noise=cfg.obs_noise,
                              act_delay_max=cfg.act_delay_max,
@@ -181,6 +182,10 @@ def train_ppo(cfg: PPOConfig):
             normalizer.var = nd["var"].to(device)
             normalizer.count = float(nd["count"])
         print(f"[INFO] resumed weights from {cfg.resume} (iter {ck.get('iter')})", flush=True)
+        # 迭代计数必须接着来：range(1, max+1) 每次从 1 开始，续训会让日志里的
+        # iter 40 实际是全局 2840，报表和曲线全对不上。而且会多跑
+        # (已跑迭代数) 个迭代——多训本身没坏处，但计数必须是真的。
+        start_it = int(ck.get("iter", 0))
     opt = torch.optim.Adam(net.parameters(), lr=cfg.lr)
 
     T, N = cfg.steps_per_env, cfg.num_envs
@@ -201,7 +206,7 @@ def train_ppo(cfg: PPOConfig):
 
     gstep = 0
     t_start = time.time()
-    for it in range(1, cfg.max_iterations + 1):
+    for it in range(start_it + 1, cfg.max_iterations + 1):
         t_it = time.time()
         t_roll = time.time()
         term_acc = {}
