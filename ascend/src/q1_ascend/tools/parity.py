@@ -21,7 +21,11 @@ import numpy as np
 sys.path.insert(0, os.environ.get("PRIMEBOT_SRC", "/workspace/q1-ascend/upstream/primebot_rl_mjlab"))
 sys.path.insert(0, os.environ.get("MJLAB_SRC", "/workspace/q1-ascend/upstream/mjlab"))
 
-MOTION = "/workspace/q1-ascend/assets/motions/q1/q1_getUp.npz"
+# 官方动作文件：按资产缓存布局动态解析（清理后 assets/q1/motions/...）
+MOTION = os.environ.get("Q1_MOTION") or next(
+    (c for c in ("/workspace/q1-ascend/assets/q1/motions/q1/q1_getUp.npz",
+                  "/workspace/q1-ascend/assets/motions/q1/q1_getUp.npz")
+     if os.path.isfile(c)), "")
 
 
 def build_mjlab_env(num_envs=1):
