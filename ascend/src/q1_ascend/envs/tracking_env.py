@@ -360,6 +360,8 @@ class Q1TrackingEnv:
         # 热路径预分配缓冲区：PD 力矩与 kd*qd 各一块，避免每子步分配临时数组
         self._tau_buf = np.empty(self.nu, dtype=np.float64)
         self._kd_buf = np.empty(self.nu, dtype=np.float64)
+        # 延迟批量化用的常量：0..DECIMATION-1
+        self._dec_arange = np.arange(DECIMATION)
         self._vel_buf = np.zeros(6)
         self.reset_all()
 
@@ -623,17 +625,37 @@ class Q1TrackingEnv:
                 # 一次性采样本控制步 10 个子步的 lag（iid，与逐子步采样同分布）
                 lags_step = self.rng.integers(0, self._act_len,
                                               size=(DECIMATION, len(self._act_group_ids)))
+                # ---- 延迟查找整个控制步一次算完 ----
+                # 原实现每子步做两次 fancy indexing（lag 查组 + 历史 gather），
+                # 10 子步 × 36 环境 = 720 次/控制步，实测占 step 的 23%。
+                # 两个观察让它能批量化：
+                #   1. 10 次写入写的都是同一个 q_des，可以一次向量化写完
+                #   2. 指针每子步 +1，所以 10 个槽位是 (p0+0..p0+9) % L，可预计算
+                # 写入全部提前不改变语义：子步 k 读 (p0+k-lag)%L，而 lag>=0，
+                # 所以读的槽位序号 <= 写入序号，提前写所有槽位后读到的一样。
+                if not self._act_filled[i]:
+                    self._act_hist[i, :, :] = q_des       # 官方 backfill 语义
+                    self._act_filled[i] = True
+                p0 = int(self._act_ptr[i])
+                L = self._act_len
+                ks = self._dec_arange                       # (DECIMATION,) 预分配
+                # lag_k 按关节所属组展开：(DECIMATION, nu)，一次查完
+                lags_all = lags_step[:, self._act_group]
+                rows = (p0 + ks[:, None] - lags_all) % L      # (DECIMATION, nu)
+                # 槽位在"子步 k 为止"是否已被写过：写槽子步 k' 满足
+                # k' ≡ k-lag (mod L)，最小非负解是 (k-lag) % L，<= k 即已写。
+                # **不能简单把所有槽位都写成 q_des**：环回绕时子步 k 读的槽位
+                # 可能是子步 k+1 才写的，原实现在那一刻读到的是旧值。
+                # （这条是等价测试抓出来的，见 scripts/verify_delay_equiv.py）
+                written = ((ks[:, None] - lags_all) % L) <= ks[:, None]
+                old_vals = self._act_hist[i][rows, self._nu_idx]      # 旧值
+                targets = np.where(written, q_des, old_vals)          # (DECIMATION, nu)
+                # 历史推进：10 个槽位全部写成 q_des（与原实现 10 次写入等价）
+                self._act_hist[i, (p0 + ks) % L] = q_des
+                self._act_ptr[i] = (p0 + DECIMATION) % L
             for k in range(DECIMATION):
                 if delay_on:
-                    if not self._act_filled[i]:
-                        self._act_hist[i, :, :] = q_des   # 官方 backfill 语义
-                        self._act_filled[i] = True
-                    p_i = self._act_ptr[i]
-                    self._act_hist[i, p_i] = q_des
-                    # 每个物理子步使用预采样的 lag（hold_prob=0）
-                    lag_per_joint = lags_step[k][self._act_group]
-                    target = self._act_hist[i, (p_i - lag_per_joint) % self._act_len, self._nu_idx]
-                    self._act_ptr[i] = (p_i + 1) % self._act_len
+                    target = targets[k]
                 else:
                     target = q_des
                 # PD：原地运算，避免每子步分配 3 个临时数组
