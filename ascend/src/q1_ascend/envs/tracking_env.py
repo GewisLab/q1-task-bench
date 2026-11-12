@@ -357,6 +357,9 @@ class Q1TrackingEnv:
             self._nu_idx = np.arange(self.nu)
 
         self.datas = [mujoco.MjData(m) for _ in range(nenv)]
+        # 热路径预分配缓冲区：PD 力矩与 kd*qd 各一块，避免每子步分配临时数组
+        self._tau_buf = np.empty(self.nu, dtype=np.float64)
+        self._kd_buf = np.empty(self.nu, dtype=np.float64)
         self._vel_buf = np.zeros(6)
         self.reset_all()
 
@@ -422,22 +425,24 @@ class Q1TrackingEnv:
     def _motion_data(self, mid: int) -> dict:
         """取第 mid 个动作的字段。
 
-        库路径直接返回 mmap **视图**（float32），不做 bulk dtype 转换——
-        实测转换一遍要 1.8 MB 内存流量，缓存打miss 时会把 mmap 抖动放大成
-        数量级级的 slowdown。下游与 float64 的机器人状态混算时 numpy 会自动
-        升级，精度不受影响（float32 的 ~1e-7 远小于对标残差）。
+        库路径把该动作的六个数组**拷成普通 ndarray** 再缓存。为什么值得拷：
+        cProfile 显示 `np.memmap.__getitem__` 占 step 的 9.5%（22964 次调用，
+        每次约 3.8us，是普通 ndarray 切片的 8 倍）——`_ref_at` 每步要从库里
+        切 30 多刀。按动作缓存成 ndarray 后，这些切片全走快路径。
+        代价是每个动作约 1 MB 内存 × 32 个缓存槽 = 32 MB/worker，可接受。
+        float32 保持不变，不转 float64（那会把内存流量放大一倍）。
         """
         if self.lib is not None:
             cached = self._motion_cache.get(mid)
             if cached is None:
                 s = self.lib.slice(mid)
                 cached = {
-                    "joint_pos": s["joint_pos"],
-                    "joint_vel": s["joint_vel"],
-                    "body_pos": s["body_pos_w"],
-                    "body_quat": s["body_quat_w"],
-                    "body_lin": s["body_lin_vel_w"],
-                    "body_ang": s["body_ang_vel_w"],
+                    "joint_pos": np.array(s["joint_pos"]),
+                    "joint_vel": np.array(s["joint_vel"]),
+                    "body_pos": np.array(s["body_pos_w"]),
+                    "body_quat": np.array(s["body_quat_w"]),
+                    "body_lin": np.array(s["body_lin_vel_w"]),
+                    "body_ang": np.array(s["body_ang_vel_w"]),
                     "fps": s["fps"],
                     "len": s["len"],
                     "orig_len": s["orig_len"],
@@ -592,12 +597,26 @@ class Q1TrackingEnv:
         states = [None] * n
         refs = [None] * n
 
+        # ---- 热路径常量提升：36 env × 10 子步 = 360 次循环，属性查找累积可观 ----
+        model = self.model
+        mj_step = mujoco.mj_step
+        contact_force = mujoco.mj_contactForce
+        kp, kd, effort, nu = self.kp, self.kd, self.effort, self.nu
+        qpos_sl = slice(7, 7 + nu)
+        qvel_sl = slice(6, 6 + nu)
+        robot_mask = self.robot_geom_mask
+        force_buf = self._force_buf
+        tau_buf = self._tau_buf
+        kd_buf = self._kd_buf
+        # 自碰撞阈值平方：免掉 np.linalg.norm 的开平方与临时数组
+        force_thresh_sq = 100.0
+
         for i, d in enumerate(self.datas):
             ref = self._ref_at(self.t[i], i)
             q_des = self.default_joint + actions[i] * ACTION_SCALE
             # 位置伺服（mjlab BuiltinPositionActuator 等效）：每 substep 重算力矩
-            q = d.qpos[7:7 + self.nu]
-            qd = d.qvel[6:6 + self.nu]
+            q = d.qpos[qpos_sl]
+            qd = d.qvel[qvel_sl]
             self_hits = 0
             delay_on = self.act_delay_max > 0
             if delay_on:
@@ -617,19 +636,30 @@ class Q1TrackingEnv:
                     self._act_ptr[i] = (p_i + 1) % self._act_len
                 else:
                     target = q_des
-                tau = self.kp * (target - q) - self.kd * qd
-                d.ctrl[:] = np.clip(tau, -self.effort, self.effort)
-                mujoco.mj_step(self.model, d)
-                q = d.qpos[7:7 + self.nu]
-                qd = d.qvel[6:6 + self.nu]
+                # PD：原地运算，避免每子步分配 3 个临时数组
+                np.subtract(target, q, out=tau_buf)
+                tau_buf *= kp
+                np.multiply(qd, kd, out=kd_buf)
+                tau_buf -= kd_buf
+                tau_buf.clip(-effort, effort, out=tau_buf)
+                d.ctrl[:] = tau_buf
+                mj_step(model, d)
+                q = d.qpos[qpos_sl]
+                qd = d.qvel[qvel_sl]
                 # 官方 history_length=4：只看最近 4 个物理子步
                 if k >= DECIMATION - 4:
-                    for c in range(d.ncon):
-                        con = d.contact[c]
-                        if (self.robot_geom_mask[con.geom1]
-                                and self.robot_geom_mask[con.geom2]):
-                            mujoco.mj_contactForce(self.model, d, c, self._force_buf)
-                            if np.linalg.norm(self._force_buf[:3]) > 10.0:
+                    ncon = d.ncon
+                    if ncon:
+                        # 一次向量读拿全部 geom，别逐元素访问 _MjContactList
+                        # （实测逐元素 8 个要 13.6us，向量读一次 2.7us）
+                        g1 = d.contact.geom1[:ncon]
+                        g2 = d.contact.geom2[:ncon]
+                        both = robot_mask[g1] & robot_mask[g2]
+                        for c in np.nonzero(both)[0]:
+                            contact_force(model, d, int(c), force_buf)
+                            if (force_buf[0] * force_buf[0]
+                                    + force_buf[1] * force_buf[1]
+                                    + force_buf[2] * force_buf[2]) > force_thresh_sq:
                                 self_hits += 1
                                 break
             self.t[i] += SIM_DT * DECIMATION
@@ -654,23 +684,24 @@ class Q1TrackingEnv:
             body_quat_rel = quat_mul_batch(delta_ori, ref["body_quat"][idx])
 
             # ---- 奖励 ----
-            e_root_pos = float(np.sum((ref["body_pos"][anchor_i] - st["anchor_pos"]) ** 2))
+            e_root_pos = float(((ref["body_pos"][anchor_i] - st["anchor_pos"]) ** 2).sum())
             terms["root_pos"][i] = np.exp(-e_root_pos / R_STD["root_pos"] ** 2)
             e_root_ori = quat_error_magnitude(ref["body_quat"][anchor_i], st["anchor_quat"]) ** 2
             terms["root_ori"][i] = np.exp(-e_root_ori / R_STD["root_ori"] ** 2)
 
-            e_bp = np.sum((body_pos_rel - st["body_pos"][idx]) ** 2, axis=-1).mean()
+            e_bp = ((body_pos_rel - st["body_pos"][idx]) ** 2).sum(axis=-1).mean()
             terms["body_pos"][i] = np.exp(-e_bp / R_STD["body_pos"] ** 2)
-            dots = np.clip(np.abs(np.sum(body_quat_rel * st["body_quat"][idx], axis=-1)), 0.0, 1.0)
+            dots = (body_quat_rel * st["body_quat"][idx]).sum(axis=-1)
+            dots = np.abs(dots).clip(0.0, 1.0)
             errs = 2.0 * np.arccos(dots)
-            e_bo = float(np.mean(errs * errs))
+            e_bo = float((errs * errs).mean())
             terms["body_ori"][i] = np.exp(-e_bo / R_STD["body_ori"] ** 2)
-            e_lv = float(np.sum((ref["body_lin"][idx] - st["body_lin"][idx]) ** 2, axis=-1).mean())
+            e_lv = float(((ref["body_lin"][idx] - st["body_lin"][idx]) ** 2).sum(axis=-1).mean())
             terms["body_lin_vel"][i] = np.exp(-e_lv / R_STD["body_lin_vel"] ** 2)
-            e_av = float(np.sum((ref["body_ang"][idx] - st["body_ang"][idx]) ** 2, axis=-1).mean())
+            e_av = float(((ref["body_ang"][idx] - st["body_ang"][idx]) ** 2).sum(axis=-1).mean())
             terms["body_ang_vel"][i] = np.exp(-e_av / R_STD["body_ang_vel"] ** 2)
 
-            terms["action_rate"][i] = float(np.sum((actions[i] - self.last_action[i]) ** 2))
+            terms["action_rate"][i] = float(((actions[i] - self.last_action[i]) ** 2).sum())
             if self.joint_ranges is not None:
                 qj = d.qpos[7:7 + self.nu]
                 lo_v = np.maximum(self.joint_ranges[:, 0] - qj, 0.0).sum()
