@@ -54,7 +54,15 @@ fi
 log "训练完成，用 $CKPT 录 $N 个动作"
 
 bash "$ROOT/scripts/render_batch.sh" "$CKPT" "$LIB" "$N" "$OUT" "$PANEL" 2>&1 | tail -25
-log "=== 产物 ==="
+log "=== 单动作产物 ==="
 ls -la "$OUT"/*.mp4 | awk '{print $5, $9}'
+
+# 再拼一个合集：一眼看完策略在多少个数据集上什么水平，比一堆单文件更能说明广度
+log "=== 拼合集 ==="
+MUJOCO_GL=osmesa timeout 3600 python3 \
+  "$ROOT/gewislab/q1-task-bench/ascend/scripts/make_reel.py" \
+  "$CKPT" "$LIB" --n "${REEL_N:-10}" --per "${REEL_PER:-3}" \
+  --out "$OUT/q1_reel_final.mp4" --panel 640x360 --fps 20 2>&1 | tail -15
+
 touch "$MARK"
-log "完成"
+log "完成：$OUT/q1_reel_final.mp4 + $N 个单动作视频"
