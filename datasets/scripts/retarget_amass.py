@@ -48,11 +48,25 @@ def amass_frames(src: Path) -> tuple[list[dict], float]:
     poses = np.asarray(md["poses"], dtype=np.float64)
     trans = np.asarray(md["trans"], dtype=np.float64)
     T = poses.shape[0]
+    if T < 4:
+        raise ValueError(f"帧数过少（{T}）")
     betas = np.asarray(md["betas"], dtype=np.float64) if "betas" in md else np.zeros(10)
     gender = str(np.asarray(md["gender"]).reshape(-1)[0]) if "gender" in md else "neutral"
     fps = float(np.asarray(md["mocap_framerate"]).reshape(-1)[0]) if "mocap_framerate" in md else 60.0
     if not (1.0 < fps < 500.0):
         fps = 60.0
+
+    # 帧率下采样：AMASS 有 60/100/120 fps，而我们的库最终只要 50 fps。
+    # 按原帧率把每一帧都喂给 IK 是白算——120 fps 的动作多算 2.4 倍。
+    # 抽到 ≤ RETARGET_FPS（默认 60，仍高于目标 50，不损失信息）再算。
+    step = max(1, int(np.ceil(fps / float(os.environ.get("RETARGET_FPS", "60")))))
+    if step > 1:
+        poses = poses[::step]
+        trans = trans[::step]
+        fps = fps / step
+        T = poses.shape[0]
+        if T < 4:
+            raise ValueError(f"下采样后帧数过少（{T}）")
 
     m = model_for(gender)
     rot72 = poses[:, :72] if poses.shape[1] >= 72 else \
