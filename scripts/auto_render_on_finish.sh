@@ -21,13 +21,18 @@ log() { echo "[$(date '+%F %T')] $*"; }
 
 # 目标默认从 guardian 的实际启动参数读，避免"训练改成 60000 但这里还等 30000"，
 # 那会在 iter 30000 用半成品模型录一批视频（误触发过一次，别再犯）
-if [ -z "${TARGET_ITERS:-}" ]; then
-  TARGET_ITERS=$(ps -eo cmd | grep -oE "[t]rain_guardian.sh [0-9]+" | head -1 | awk '{print $2}')
-  TARGET_ITERS="${TARGET_ITERS:-30000}"
-fi
-TARGET="$TARGET_ITERS"
+# 目标每轮轮询都从 guardian 的启动参数重读：启动时读一次的话，guardian 换成
+# 别的目标后这里就跟不上了（2026-11-12 栽过：训练改成 30001，auto_render
+# 还等在 60000，永远不触发）
+read_target() {
+  local t
+  t=$(ps -eo cmd | grep -oE "[t]rain_guardian.sh [0-9]+" | head -1 | awk '{print $2}')
+  echo "${t:-${TARGET_ITERS:-30001}}"
+}
+TARGET="$(read_target)"
 log "等训练跑满 $TARGET 迭代（轮询 $TRAINLOG 的 iter N/M）..."
 while true; do
+  TARGET="$(read_target)"
   # 日志里最后一个 "iter N/M"
   cur="$(grep -oE 'iter +[0-9]+/' "$TRAINLOG" 2>/dev/null | tail -1 | grep -oE '[0-9]+')"
   if [ -n "$cur" ] && [ "$cur" -ge "$TARGET" ]; then

@@ -46,22 +46,17 @@ check_and_heal() {
       >> "$ROOT/logs/guardian_boot.log" 2>&1 < /dev/null &
   fi
 
-  # AMASS 重定向：没在跑且没跑完 → 拉起来（断点续跑，产物已存在会跳过）
-  # 总数要扣掉 shape.npz：那是 SMPL 形状参数不是动作，永远不产 pkl。
-  # 按原始 npz 数判断会让守卫每小时重启一次重定向，跟训练抢 CPU。
-  local amass_total amass_done
+  # AMASS 重定向**不再自动重启**：数据准备是一次性任务，已完成 7999/8002
+  # （差 3 个已知失败）。2026-11-12 栽过一次——新下了一轮数据集后守卫按
+  # "没跑完" 逻辑拉起 40 个重定向 worker，把训练的 40 核全抢了，
+  # iteration 从 1.93s 掉到 4.07s。要补数据时手动跑：
+  #   bash scripts/retarget_amass_parallel.sh
+  local amass_total amass_done amass_gap
   amass_total=$(find "$ROOT/data/amass/raw" -name '*.npz' 2>/dev/null | grep -cv '/shape\.npz$')
   amass_done=$(ls "$ROOT"/data/q1_motions/amass_pkl/*.pkl 2>/dev/null | wc -l)
-  # 留 10 个的容忍度：已知有 3 个动作重定向必败（EKUT/MTR03、SOMA 的
-  # male_stagei×2），按"差一个就重启"会让守卫每小时白起一轮抢 CPU
-  local amass_gap=$((amass_total - amass_done))
-  if [ "$amass_gap" -gt 10 ] \
-     && [ "$(ps -eo cmd | grep -c '[r]etarget_amass_parallel.sh')" = "0" ]; then
-    log "AMASS 重定向未完成（$amass_done/$amass_total，差 $amass_gap）→ 重启"
-    setsid nohup bash "$ROOT/scripts/retarget_amass_parallel.sh" \
-      >> "$ROOT/logs/amass_retarget.log" 2>&1 < /dev/null &
-  else
-    log "AMASS 重定向: $amass_done/$amass_total"
+  amass_gap=$((amass_total - amass_done))
+  if [ "$amass_gap" -gt 0 ]; then
+    log "AMASS 重定向: $amass_done/$amass_total（差 $amass_gap，需手动跑，不自动重启）"
   fi
 }
 
