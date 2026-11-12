@@ -143,6 +143,9 @@ def main() -> int:
     ap.add_argument("src", type=Path)
     ap.add_argument("dst_dir", type=Path)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--name", default=None,
+                    help="输出文件名主干（默认从路径推）。并行驱动传入 "
+                         "<DATASET>__<stem>，避免临时目录是平的时丢掉来源")
     args = ap.parse_args()
 
     files = sorted(args.src.rglob("*.npz"))
@@ -155,11 +158,14 @@ def main() -> int:
     for i, f in enumerate(files):
         if args.limit and ok >= args.limit:
             break
-        # raw/<DATASET>/<SUBJECT>/<name>_poses.npz → <DATASET>__<name>.pkl
-        # 带数据集前缀：不同数据集有同名动作（CMU/KIT/BMLmovi 全有 walk 类）
-        parts = f.relative_to(args.src).parts
-        tag = parts[0] if len(parts) > 1 else "misc"
-        dst = args.dst_dir / f"{tag}__{f.stem}.pkl"
+        # 带数据集前缀：不同数据集有同名动作（CMU/KIT/BMLmovi 全有 walk 类）。
+        # 并行驱动把文件拷进扁平临时目录，路径里没有数据集信息，所以用 --name 传入
+        if args.name:
+            dst = args.dst_dir / f"{args.name}.pkl"
+        else:
+            parts = f.relative_to(args.src).parts
+            tag = parts[0] if len(parts) > 1 else "misc"
+            dst = args.dst_dir / f"{tag}__{f.stem}.pkl"
         if dst.exists():
             skip += 1
             continue
