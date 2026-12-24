@@ -18,7 +18,9 @@ class DevicePlan:
 def resolve_device_plan(explicit: str | None = None) -> DevicePlan:
     local_rank = int(os.environ.get("LOCAL_RANK", "0"))
     rank = int(os.environ.get("RANK", "0"))
-    requested = explicit if explicit is not None else os.environ.get("PRIMEBOT_DEVICE", "")
+    requested = (
+        explicit if explicit is not None else os.environ.get("PRIMEBOT_DEVICE", "")
+    )
     if requested:
         policy = _normalize_device(requested)
         return DevicePlan(

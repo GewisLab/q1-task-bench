@@ -30,7 +30,7 @@ def compare_arrays(
     failed = np.argwhere(scaled > 1.0)
     return {
         "max_abs": float(diff.max()) if diff.size else 0.0,
-        "rmse": float(np.sqrt(np.mean(diff ** 2))) if diff.size else 0.0,
+        "rmse": float(np.sqrt(np.mean(diff**2))) if diff.size else 0.0,
         "max_scaled_error": float(scaled.max()) if scaled.size else 0.0,
         "failed_count": int(np.count_nonzero(scaled > 1.0)),
         "first_failed_index": failed[0].tolist() if failed.size else None,
