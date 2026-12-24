@@ -72,6 +72,8 @@ def numpy(value) -> np.ndarray:
         return value.detach().cpu().numpy().copy()
     if hasattr(value, "cpu"):
         return value.cpu().numpy().copy()
+    if hasattr(value, "numpy"):
+        return value.numpy().copy()
     return np.asarray(value).copy()
     if hasattr(value, "detach"):
         return value.detach().cpu().numpy()
