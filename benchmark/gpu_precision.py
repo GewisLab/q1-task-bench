@@ -376,7 +376,7 @@ def run_dynamics_backend(repo: Path, motion: str, seed: int, backend: str, actio
         repo, motion, "cpu" if backend == "warp_cpu" else "cuda", 1, seed, True
     )
     model = env.model if native else env.sim.mj_model
-    dump_json(out.parent / f"{backend}_model.json", {
+    dump_json(out / f"{backend}_model.json", {
         "backend": backend, "seed": seed, "model_options": model_options(model),
     })
     records: dict[str, list[np.ndarray]] = {}
@@ -603,10 +603,9 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
     for provider in ("CPUExecutionProvider", "CUDAExecutionProvider"):
         if provider not in providers:
             continue
+        options = [{"use_tf32": 0}] if provider == "CUDAExecutionProvider" else [{}]
         sess = ort.InferenceSession(
-            str(onnx_path),
-            providers=[provider],
-            provider_options=[{}, {"use_tf32": 0}],
+            str(onnx_path), providers=[provider], provider_options=options,
         )
         y = sess.run(None, {"obs": x})[0]
         result["onnx"][provider] = metric(ref_cpu, y)
@@ -616,7 +615,12 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
     loaded = load_official_policy(checkpoint, "cpu").eval()
     loaded.load_state_dict(torch.load(saved, map_location="cpu", weights_only=False)["model"])
     result["checkpoint_roundtrip"] = metric(cpu(torch.from_numpy(x)).detach().numpy(), loaded(torch.from_numpy(x)).detach().numpy())
-    replay["onnx"] = {"input": x, "torch_cpu": ref_cpu, "torch_cuda": ref_cuda, "onnx_cpu": sess.run(None, {"obs": x})[0]}
+    replay["onnx"] = {"input": x, "torch_cpu": ref_cpu, "torch_cuda": ref_cuda}
+    for provider in ("CPUExecutionProvider", "CUDAExecutionProvider"):
+        if provider in providers:
+            options = [{"use_tf32": 0}] if provider == "CUDAExecutionProvider" else [{}]
+            session = ort.InferenceSession(str(onnx_path), providers=[provider], provider_options=options)
+            replay["onnx"]["onnx_" + provider] = session.run(None, {"obs": x})[0]
     replay["checkpoint_roundtrip"] = {"model": cpu.state_dict()}
     np.savez_compressed(out / "replay_tensors.npz", **{f"{group}_{name}": value for group, values in replay.items() if group != "checkpoint_roundtrip" for name, value in values.items()})
     return result
