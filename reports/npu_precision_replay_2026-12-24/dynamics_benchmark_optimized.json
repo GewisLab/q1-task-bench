@@ -1,0 +1,158 @@
+{
+  "schema": "q1-dynamics-benchmark-v2",
+  "device": "npu:0",
+  "tolerances": {
+    "atol": 1e-05,
+    "rtol": 0.01
+  },
+  "operators": {
+    "64": {
+      "mass_matrix": {
+        "accuracy": {
+          "max_abs": 1.3587668267200925e-06,
+          "max_scaled_error": 0.01429234674221168,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 3.551082033663988,
+        "cold_npu_ms": 13.996129855513573,
+        "npu_ms": 13.651221990585327,
+        "speedup": 0.26012924235742557,
+        "envs_per_sec": 4688.224984117766
+      },
+      "jacobian": {
+        "accuracy": [
+          {
+            "max_abs": 3.527893992494313e-07,
+            "max_scaled_error": 0.013847446857716975,
+            "failed_elements": 0,
+            "pass": true
+          },
+          {
+            "max_abs": 4.761563840993688e-07,
+            "max_scaled_error": 0.010385020200621787,
+            "failed_elements": 0,
+            "pass": true
+          }
+        ],
+        "mujoco_ms": 6.163750030100346,
+        "cold_npu_ms": 1.500649843364954,
+        "npu_ms": 1.231891941279173,
+        "speedup": 5.003482711072877,
+        "envs_per_sec": 51952.608711396904
+      },
+      "rnea": {
+        "accuracy": {
+          "max_abs": 2.427650898084721e-05,
+          "max_scaled_error": 0.013674768081872615,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 3.655247949063778,
+        "cold_npu_ms": 0.6690300069749355,
+        "npu_ms": 0.5044080317020416,
+        "speedup": 7.246609330802579,
+        "envs_per_sec": 126881.40548444989
+      }
+    },
+    "256": {
+      "mass_matrix": {
+        "accuracy": {
+          "max_abs": 2.6489453910372163e-06,
+          "max_scaled_error": 0.03234885068673199,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 13.82327601313591,
+        "cold_npu_ms": 39.90075038745999,
+        "npu_ms": 39.44291407242417,
+        "speedup": 0.35046284835227764,
+        "envs_per_sec": 6490.392660388598
+      },
+      "jacobian": {
+        "accuracy": [
+          {
+            "max_abs": 4.943220687225747e-07,
+            "max_scaled_error": 0.014899362696900153,
+            "failed_elements": 0,
+            "pass": true
+          },
+          {
+            "max_abs": 6.764399820280431e-07,
+            "max_scaled_error": 0.010497300840586333,
+            "failed_elements": 0,
+            "pass": true
+          }
+        ],
+        "mujoco_ms": 23.958733957260847,
+        "cold_npu_ms": 1.7763199284672737,
+        "npu_ms": 1.618220005184412,
+        "speedup": 14.805609793787289,
+        "envs_per_sec": 158198.51391024317
+      },
+      "rnea": {
+        "accuracy": {
+          "max_abs": 3.083039712237223e-05,
+          "max_scaled_error": 0.08866748131943494,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 13.973054010421038,
+        "cold_npu_ms": 1.612780150026083,
+        "npu_ms": 1.4208680018782616,
+        "speedup": 9.834167559512846,
+        "envs_per_sec": 180171.55686635964
+      }
+    },
+    "1024": {
+      "mass_matrix": {
+        "accuracy": {
+          "max_abs": 2.9909724732490872e-06,
+          "max_scaled_error": 0.06544179270009426,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 48.94144805148244,
+        "cold_npu_ms": 141.8971703387797,
+        "npu_ms": 141.54408192262053,
+        "speedup": 0.3457682397363515,
+        "envs_per_sec": 7234.495332413837
+      },
+      "jacobian": {
+        "accuracy": [
+          {
+            "max_abs": 6.617730064495397e-07,
+            "max_scaled_error": 0.01878200025290837,
+            "failed_elements": 0,
+            "pass": true
+          },
+          {
+            "max_abs": 6.052113628030042e-07,
+            "max_scaled_error": 0.02267179728298948,
+            "failed_elements": 0,
+            "pass": true
+          }
+        ],
+        "mujoco_ms": 92.04036397859454,
+        "cold_npu_ms": 4.1911001317203045,
+        "npu_ms": 3.9771579205989838,
+        "speedup": 23.142245245502526,
+        "envs_per_sec": 257470.2891973119
+      },
+      "rnea": {
+        "accuracy": {
+          "max_abs": 3.5692095849526595e-05,
+          "max_scaled_error": 0.07083590757385558,
+          "failed_elements": 0,
+          "pass": true
+        },
+        "mujoco_ms": 51.27779804170132,
+        "cold_npu_ms": 5.231979768723249,
+        "npu_ms": 5.071407929062843,
+        "speedup": 10.111156262512894,
+        "envs_per_sec": 201916.31482289915
+      }
+    }
+  },
+  "pass": true
+}

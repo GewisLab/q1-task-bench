@@ -1,0 +1,14 @@
+{
+  "device": "npu:0",
+  "batch": 1024,
+  "operation": "rnea_npu",
+  "kernel_count": 1,
+  "kernel_name": "_rnea_kernel",
+  "kernel_duration_us": 5033.1205,
+  "other_events": {
+    "aclnnInplaceZero_ZerosLikeAiCore_ZerosLike_us": 4.6,
+    "free_us": 378.527
+  },
+  "host_to_device_transfers": 2,
+  "conclusion": "单次 RNEA 融合为一个 Triton Ascend kernel；常量已缓存，剩余 H2D 为 profiler/运行时事件。"
+}

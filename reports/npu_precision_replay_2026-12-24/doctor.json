@@ -1,0 +1,84 @@
+{
+  "platform": "Linux-5.10.0-342.0.0.243.oe2203sp4.aarch64-aarch64-with-glibc2.38",
+  "python": "3.12.15",
+  "device_plan": "device=npu:0 sim_device=cpu via PRIMEBOT_DEVICE/explicit (Ascend910_9382)",
+  "environment": {
+    "platform": "Linux-5.10.0-342.0.0.243.oe2203sp4.aarch64-aarch64-with-glibc2.38",
+    "python": "3.12.15",
+    "cuda_available": false,
+    "npu_available": true,
+    "warp_cuda_available": false,
+    "torch": "2.14.0+cpu",
+    "torch_npu": "2.14.0",
+    "mujoco": "3.7.0",
+    "warp": "1.12.1",
+    "gpu_name": null,
+    "npu_name": "Ascend910_9382"
+  },
+  "assets": {
+    "Q1_XML": {
+      "path": "/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml",
+      "exists": true
+    },
+    "Q1_MOTION": {
+      "path": "/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz",
+      "exists": true
+    }
+  },
+  "npu_smi": "+------------------------------------------------------------------------------------------------------------------+\n| npu-smi 26.2.rc1                            Version: 26.2.rc1                                                    |\n+---------------------------+---------------+----------------------------------------------------------------------+\n| NPU   Name                | Health        | Power(W)             Temp(C)                 Hugepages-Usage(page)   |\n| Chip  Phy-ID              | Bus-Id        | AICore(%)            Memory-Usage(MB)        HBM-Usage(MB)           |\n+===========================+===============+======================================================================+\n| 4     Ascend910           | OK            | 160.4                51                      0    / 0                |\n| 0     8                   | 0000:8D:00.0  | 0                    0    / 0                3169 / 65536            |\n+------------------------------------------------------------------------------------------------------------------+\n| 4     Ascend910           | OK            | -                    48                      0    / 0                |\n| 1     9                   | 0000:8F:00.0  | 0                    0    / 0                2893 / 65536            |\n+===========================+===============+======================================================================+\n+---------------------------+---------------+----------------------------------------------------------------------+\n| NPU     Chip              | Process id    | Process name       | Process memory(MB)    | Process id in container |\n+===========================+===============+======================================================================+\n| No running processes found in NPU 4                                                                              |\n+===========================+===============+======================================================================+\n",
+  "hardware": {
+    "platform": "Linux-5.10.0-342.0.0.243.oe2203sp4.aarch64-aarch64-with-glibc2.38",
+    "capabilities": {
+      "family": "910B",
+      "supported": true,
+      "device_name": "Ascend910_9382",
+      "device_index": 0,
+      "total_memory_mb": 62740,
+      "cube_core_num": 24,
+      "vector_core_num": 48,
+      "l2_cache_size": "192MB",
+      "torch_version": "2.14.0+cpu",
+      "torch_npu_version": "2.14.0",
+      "cann_version": "9.2.0",
+      "driver_version": "26.2.rc1",
+      "triton_version": "3.6.0",
+      "device_count": 2,
+      "bf16_supported": true,
+      "fp16_supported": null,
+      "hccl_available": true,
+      "raw": {
+        "L2_cache_size": 201326592,
+        "cube_core_num": 24,
+        "gcnArchName": null,
+        "is_integrated": null,
+        "is_multi_gpu_board": null,
+        "major": null,
+        "max_threads_per_multi_processor": null,
+        "minor": null,
+        "multi_processor_count": 48,
+        "name": "Ascend910_9382",
+        "regs_per_multiprocessor": null,
+        "total_memory": 65787658240,
+        "uuid": "00cc0800-d001-0000-0000-8054d9a9e0ca",
+        "vector_core_num": 48,
+        "warp_size": null
+      }
+    },
+    "certified_families": [
+      "910B",
+      "910C",
+      "950"
+    ],
+    "excluded_families": [
+      "310P"
+    ],
+    "note": "能力探测不代表跨代精度认证；未实跑家族必须标记为 uncertified"
+  },
+  "npu_ready": true,
+  "npu_matmul_backward": 56.55699157714844,
+  "npu_grad_finite": true,
+  "contracts": {
+    "obs_dim": 119,
+    "act_dim": 22
+  }
+}

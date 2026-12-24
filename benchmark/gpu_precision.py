@@ -333,6 +333,9 @@ def load_official_policy(checkpoint: str, device: str):
     raw = torch.load(checkpoint, map_location="cpu", weights_only=False)
     actor, critic = raw["actor_state_dict"], raw["critic_state_dict"]
     state = {"log_std": actor["distribution.std_param"]}
+    if state["log_std"].numel() > 1:
+        # DeterministicPolicy 不使用 log_std；与 ActorCritic 的旧 checkpoint 迁移规则一致。
+        state["log_std"] = state["log_std"].mean()
     for key, value in actor.items():
         if key.startswith("mlp."):
             state["actor." + key.removeprefix("mlp.")] = value

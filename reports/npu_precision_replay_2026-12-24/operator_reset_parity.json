@@ -1,0 +1,48 @@
+{
+  "device": "npu:0",
+  "scope": "operator parity on golden native reset state; not full NPU dynamics",
+  "operators": {
+    "mass_matrix": {
+      "shape": [
+        28,
+        28
+      ],
+      "max_abs": 2.164579119279253e-07,
+      "max_scaled_error": 0.002531654999282089,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "jacobian_linear": {
+      "shape": [
+        26,
+        3,
+        28
+      ],
+      "max_abs": 8.467015150115387e-08,
+      "max_scaled_error": 0.0010829372177845328,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "jacobian_angular": {
+      "shape": [
+        26,
+        3,
+        28
+      ],
+      "max_abs": 2.492184502655981e-07,
+      "max_scaled_error": 0.0013861351078571778,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "rnea": {
+      "shape": [
+        28
+      ],
+      "max_abs": 2.027570918183841e-05,
+      "max_scaled_error": 0.005495070613761681,
+      "failed_elements": 0,
+      "pass": true
+    }
+  },
+  "pass": true
+}

@@ -1,0 +1,492 @@
+{
+  "device": "npu:0",
+  "policy": {
+    "policy_1_action": {
+      "shape": [
+        1,
+        22
+      ],
+      "max_abs": 1.430511474609375e-06,
+      "max_scaled_error": 0.00011240383355856428,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_1_actor": {
+      "shape": [
+        1,
+        22
+      ],
+      "max_abs": 1.430511474609375e-06,
+      "max_scaled_error": 0.00011240383355856428,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_1_critic": {
+      "shape": [
+        1
+      ],
+      "max_abs": 7.152557373046875e-07,
+      "max_scaled_error": 3.663763791548174e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_2_action": {
+      "shape": [
+        2,
+        22
+      ],
+      "max_abs": 2.384185791015625e-06,
+      "max_scaled_error": 0.01114404414042005,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_2_actor": {
+      "shape": [
+        2,
+        22
+      ],
+      "max_abs": 2.384185791015625e-06,
+      "max_scaled_error": 0.01114404414042005,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_2_critic": {
+      "shape": [
+        2
+      ],
+      "max_abs": 4.76837158203125e-07,
+      "max_scaled_error": 1.4536808259117615e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_63_action": {
+      "shape": [
+        63,
+        22
+      ],
+      "max_abs": 1.1444091796875e-05,
+      "max_scaled_error": 0.017859096513750665,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_63_actor": {
+      "shape": [
+        63,
+        22
+      ],
+      "max_abs": 1.1444091796875e-05,
+      "max_scaled_error": 0.017859096513750665,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_63_critic": {
+      "shape": [
+        63
+      ],
+      "max_abs": 7.62939453125e-06,
+      "max_scaled_error": 0.0013891925652811255,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_64_action": {
+      "shape": [
+        64,
+        22
+      ],
+      "max_abs": 1.1444091796875e-05,
+      "max_scaled_error": 0.029313289924455047,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_64_actor": {
+      "shape": [
+        64,
+        22
+      ],
+      "max_abs": 1.1444091796875e-05,
+      "max_scaled_error": 0.029313289924455047,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_64_critic": {
+      "shape": [
+        64
+      ],
+      "max_abs": 9.5367431640625e-06,
+      "max_scaled_error": 0.007522862973680172,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_129_action": {
+      "shape": [
+        129,
+        22
+      ],
+      "max_abs": 1.049041748046875e-05,
+      "max_scaled_error": 0.05975689342695357,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_129_actor": {
+      "shape": [
+        129,
+        22
+      ],
+      "max_abs": 1.049041748046875e-05,
+      "max_scaled_error": 0.05975689342695357,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "policy_129_critic": {
+      "shape": [
+        129
+      ],
+      "max_abs": 9.5367431640625e-06,
+      "max_scaled_error": 0.004485275446771555,
+      "failed_elements": 0,
+      "pass": true
+    }
+  },
+  "ppo": {
+    "ppo_gradient_log_std": {
+      "shape": [],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.0.weight": {
+      "shape": [
+        512,
+        119
+      ],
+      "max_abs": 2.414043899674756e-20,
+      "max_scaled_error": 2.4140438996642e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.0.bias": {
+      "shape": [
+        512
+      ],
+      "max_abs": 1.0587911840678754e-20,
+      "max_scaled_error": 1.058791184063114e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.2.weight": {
+      "shape": [
+        256,
+        512
+      ],
+      "max_abs": 3.8963515573697816e-20,
+      "max_scaled_error": 3.896351557353297e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.2.bias": {
+      "shape": [
+        256
+      ],
+      "max_abs": 2.879912020664621e-20,
+      "max_scaled_error": 2.8799120206106106e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.4.weight": {
+      "shape": [
+        128,
+        256
+      ],
+      "max_abs": 5.421010862427522e-20,
+      "max_scaled_error": 5.42101086233546e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.4.bias": {
+      "shape": [
+        128
+      ],
+      "max_abs": 7.623296525288703e-20,
+      "max_scaled_error": 7.62329652523428e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.6.weight": {
+      "shape": [
+        22,
+        128
+      ],
+      "max_abs": 7.962109704190423e-20,
+      "max_scaled_error": 7.962109703994494e-15,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_actor.6.bias": {
+      "shape": [
+        22
+      ],
+      "max_abs": 2.913793338554793e-19,
+      "max_scaled_error": 2.913793338296941e-14,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.0.weight": {
+      "shape": [
+        512,
+        119
+      ],
+      "max_abs": 1.0477378964424133e-09,
+      "max_scaled_error": 6.686402404552978e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.0.bias": {
+      "shape": [
+        512
+      ],
+      "max_abs": 5.820766091346741e-10,
+      "max_scaled_error": 2.4459937522308648e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.2.weight": {
+      "shape": [
+        256,
+        512
+      ],
+      "max_abs": 2.7939677238464355e-09,
+      "max_scaled_error": 0.00011761969850665219,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.2.bias": {
+      "shape": [
+        256
+      ],
+      "max_abs": 1.3969838619232178e-09,
+      "max_scaled_error": 3.7111470022504374e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.4.weight": {
+      "shape": [
+        128,
+        256
+      ],
+      "max_abs": 1.6298145055770874e-09,
+      "max_scaled_error": 0.00012756607398591038,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.4.bias": {
+      "shape": [
+        128
+      ],
+      "max_abs": 2.7939677238464355e-09,
+      "max_scaled_error": 2.9817220960296473e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.6.weight": {
+      "shape": [
+        1,
+        128
+      ],
+      "max_abs": 9.313225746154785e-09,
+      "max_scaled_error": 0.00029183711864956134,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_gradient_critic.6.bias": {
+      "shape": [
+        1
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_log_std": {
+      "shape": [],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.0.weight": {
+      "shape": [
+        512,
+        119
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.0.bias": {
+      "shape": [
+        512
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.2.weight": {
+      "shape": [
+        256,
+        512
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.2.bias": {
+      "shape": [
+        256
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.4.weight": {
+      "shape": [
+        128,
+        256
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.4.bias": {
+      "shape": [
+        128
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.6.weight": {
+      "shape": [
+        22,
+        128
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_actor.6.bias": {
+      "shape": [
+        22
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.0.weight": {
+      "shape": [
+        512,
+        119
+      ],
+      "max_abs": 7.450580596923828e-09,
+      "max_scaled_error": 1.1512713273750208e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.0.bias": {
+      "shape": [
+        512
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.2.weight": {
+      "shape": [
+        256,
+        512
+      ],
+      "max_abs": 3.725290298461914e-09,
+      "max_scaled_error": 1.109171852790442e-05,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.2.bias": {
+      "shape": [
+        256
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.4.weight": {
+      "shape": [
+        128,
+        256
+      ],
+      "max_abs": 3.725290298461914e-09,
+      "max_scaled_error": 8.008394191213652e-06,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.4.bias": {
+      "shape": [
+        128
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.6.weight": {
+      "shape": [
+        1,
+        128
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "ppo_parameter_critic.6.bias": {
+      "shape": [
+        1
+      ],
+      "max_abs": 0.0,
+      "max_scaled_error": 0.0,
+      "failed_elements": 0,
+      "pass": true
+    }
+  },
+  "onnx": {
+    "npu_vs_onnx_cpu": {
+      "shape": [
+        64,
+        22
+      ],
+      "max_abs": 7.62939453125e-06,
+      "max_scaled_error": 0.031088929934492096,
+      "failed_elements": 0,
+      "pass": true
+    }
+  },
+  "ppo_loss": 1.1564431190490723,
+  "ppo_metrics": {
+    "policy": 0.30933547019958496,
+    "value": 1.0031908750534058,
+    "entropy": 31.21664810180664,
+    "kl": 30.564098358154297,
+    "clip_frac": 1.0
+  },
+  "ppo_initial_state": "reconstructed_from_golden_sgd_parameters_and_gradients",
+  "pass": true
+}

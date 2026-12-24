@@ -1,0 +1,9 @@
+{
+  "golden": "/workspace/q1/repos/q1-task-bench/reports/gpu_precision_replay_2026-12-24",
+  "device": "npu:0",
+  "policy_ppo_onnx_pass": true,
+  "npu_operator_reset_pass": true,
+  "dynamics_warp_cpu_replay_pass": true,
+  "npu_dynamics_pass": null,
+  "scope": "NPU policy/PPO and reset operators; dynamics is a Warp CPU replay harness, not NPU physics"
+}

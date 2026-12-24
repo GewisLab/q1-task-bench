@@ -6,6 +6,8 @@ MuJoCo 3.7 FP64 reference APIs. They do not replace contact or constraint solve.
 
 from __future__ import annotations
 
+import weakref
+
 import torch
 
 from .operators import batched_fk_npu
@@ -81,15 +83,46 @@ def _validate(qpos: torch.Tensor, qvel: torch.Tensor, topology: Q1Topology) -> i
     return qpos.shape[0]
 
 
+_CONSTANT_CACHE: dict[tuple[int, str], tuple[weakref.ReferenceType, dict[str, torch.Tensor]]] = {}
+
+
+def _constants(topology: Q1Topology, device: torch.device) -> dict[str, torch.Tensor]:
+    key = (id(topology), str(device))
+    cached = _CONSTANT_CACHE.get(key)
+    if cached is not None and cached[0]() is topology:
+        return cached[1]
+    values = {
+        name: torch.as_tensor(value, dtype=torch.float32, device=device)
+        for name, value in (
+            ("body_pos", topology.body_pos),
+            ("body_quat", topology.body_quat),
+            ("body_iquat", topology.body_iquat),
+            ("body_inertia", topology.body_inertia),
+            ("body_mass", topology.body_mass),
+            ("body_ipos", topology.body_ipos),
+            ("joint_axes", topology.joint_axes),
+            ("joint_anchors", topology.joint_anchors),
+            ("dof_armature", topology.dof_armature),
+        )
+    }
+    values["gravity"] = torch.tensor([0.0, 0.0, 9.81], dtype=torch.float32, device=device)
+    values["basis"] = torch.eye(Q1_NV, dtype=torch.float32, device=device)
+
+    def cleanup(_ref, key=key):
+        _CONSTANT_CACHE.pop(key, None)
+
+    _CONSTANT_CACHE[key] = (weakref.ref(topology, cleanup), values)
+    return values
+
+
 def _world_inertia(
     quat: torch.Tensor,
-    topology: Q1Topology,
-    device: torch.device,
+    constants: dict[str, torch.Tensor],
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    body_iquat = torch.as_tensor(topology.body_iquat, dtype=quat.dtype, device=device)
-    inertia = torch.as_tensor(topology.body_inertia, dtype=quat.dtype, device=device)
-    mass = torch.as_tensor(topology.body_mass, dtype=quat.dtype, device=device)
-    ipos = torch.as_tensor(topology.body_ipos, dtype=quat.dtype, device=device)
+    body_iquat = constants["body_iquat"]
+    inertia = constants["body_inertia"]
+    mass = constants["body_mass"]
+    ipos = constants["body_ipos"]
     rotation = _quat_matrix(quat) @ _quat_matrix(body_iquat)[None]
     diagonal = torch.diag_embed(inertia)[None]
     inertia_world = rotation @ diagonal @ rotation.transpose(-1, -2)
@@ -111,7 +144,8 @@ def _rnea_impl(
     poses = batched_fk_npu(qpos, topology)
     pos = poses[..., :3]
     quat = poses[..., 3:7]
-    inertia_world, com_offset, mass = _world_inertia(quat, topology, qpos.device)
+    constants = _constants(topology, qpos.device)
+    inertia_world, com_offset, mass = _world_inertia(quat, constants)
     qvel_e = qvel[:, None, :].expand(nenv, basis, Q1_NV)
     qacc_e = qacc
 
@@ -152,37 +186,33 @@ def _rnea_impl(
                 + _cross(parent_omega, _cross(parent_omega, r))
             )
             continue
-        axis = _quat_rotate(
-            quat[:, i],
-            torch.as_tensor(
-                topology.joint_axes[i], dtype=qpos.dtype, device=qpos.device
-            ),
-        )
+        axis = _quat_rotate(quat[:, i], constants["joint_axes"][i])
         axis = axis[:, None, :].expand(nenv, basis, 3)
         dof = topology.dof_addresses[i]
         qd = qvel_e[..., dof : dof + 1]
         qdd = qacc_e[:, dof : dof + 1, :].transpose(1, 2)
         if topology.joint_types[i] == JOINT_HINGE:
             anchor_offset = _quat_rotate(
-                quat[:, i],
-                torch.as_tensor(
-                    topology.joint_anchors[i], dtype=qpos.dtype, device=qpos.device
-                ),
+                quat[:, i], constants["joint_anchors"][i]
             )[:, None, :].expand(nenv, basis, 3)
             lever = -anchor_offset
+            joint_r = r + anchor_offset
             joint_omega = axis * qd
             joint_alpha = axis * qdd
             omega[i] = parent_omega + joint_omega
             velocity[i] = (
-                parent_velocity + _cross(parent_omega, r) + _cross(joint_omega, lever)
+                parent_velocity
+                + _cross(parent_omega, joint_r)
+                + _cross(joint_omega, lever)
             )
             alpha[i] = parent_alpha + joint_alpha + _cross(parent_omega, joint_omega)
             acceleration[i] = (
                 parent_acceleration
-                + _cross(parent_alpha, r)
-                + _cross(parent_omega, _cross(parent_omega, r))
+                + _cross(parent_alpha, joint_r)
+                + _cross(parent_omega, _cross(parent_omega, joint_r))
                 + _cross(joint_alpha, lever)
                 + _cross(joint_omega, _cross(joint_omega, lever))
+                + 2.0 * _cross(parent_omega, _cross(joint_omega, lever))
             )
         elif topology.joint_types[i] == JOINT_SLIDE:
             omega[i] = parent_omega
@@ -193,6 +223,7 @@ def _rnea_impl(
                 + _cross(parent_alpha, r)
                 + _cross(parent_omega, _cross(parent_omega, r))
                 + axis * qdd
+                + 2.0 * _cross(parent_omega, axis * qd)
             )
         else:
             raise ValueError(f"不支持的关节类型: {topology.joint_types[i]}")
@@ -211,29 +242,85 @@ def _rnea_impl(
             + _cross(body_alpha, com)
             + _cross(body_omega, _cross(body_omega, com))
         )
-        gravity = torch.tensor([0.0, 0.0, 9.81], dtype=qpos.dtype, device=qpos.device)
-        force = body_mass * (com_acceleration + gravity)
-        com_velocity = velocity[i] + _cross(body_omega, com)
+        force = body_mass * (com_acceleration + constants["gravity"])
         inertia_omega = torch.matmul(inertia, body_omega.unsqueeze(-1)).squeeze(-1)
         moment = (
             torch.matmul(inertia, body_alpha.unsqueeze(-1)).squeeze(-1)
             + _cross(body_omega, inertia_omega)
             + _cross(com, force)
-            + _cross(_cross(body_omega, com), body_mass * com_velocity)
         )
         forces.append(force)
         moments.append(moment)
 
-    jacp, jacr = jacobian_npu(qpos, topology)
+    jacp, jacr = jacobian_npu(qpos, topology, poses=poses)
     force_stack = torch.stack(forces, dim=1)
     moment_stack = torch.stack(moments, dim=1)
     output = torch.einsum("nbdv,nbkd->nvk", jacp, force_stack)
     output = output + torch.einsum("nbdv,nbkd->nvk", jacr, moment_stack)
-    armature = torch.as_tensor(
-        topology.dof_armature, dtype=qpos.dtype, device=qpos.device
-    )
-    output = output + armature[None, :, None] * qacc
     return output
+
+
+def _rnea_npu_impl(
+    qpos: torch.Tensor,
+    qvel: torch.Tensor,
+    qacc: torch.Tensor,
+    topology: Q1Topology,
+    zero_gravity: bool,
+) -> torch.Tensor:
+    """Fused NPU RNEA matching MuJoCo mj_rne (excluding armature)."""
+    nenv = _validate(qpos, qvel, topology)
+    if (
+        not isinstance(qacc, torch.Tensor)
+        or not qacc.is_npu
+        or qacc.dtype != torch.float32
+        or qacc.device != qpos.device
+        or qacc.shape != (nenv, Q1_NV)
+    ):
+        raise ValueError("qacc 必须为同设备 float32 (N,nv) NPU tensor")
+    from .kernels.common import HAS_TRITON
+
+    if not HAS_TRITON:
+        raise RuntimeError("请求 NPU RNEA，但 Triton Ascend 不可用")
+    from .kernels.rnea import _rnea_kernel
+
+    constants = _constants(topology, qpos.device)
+    shape = (nenv, topology.num_bodies, 3)
+    poses = torch.empty((nenv, topology.num_bodies, 7), dtype=qpos.dtype, device=qpos.device)
+    omega = torch.empty(shape, dtype=qpos.dtype, device=qpos.device)
+    velocity = torch.empty_like(omega)
+    alpha = torch.empty_like(omega)
+    acceleration = torch.empty_like(omega)
+    force = torch.empty_like(omega)
+    moment = torch.empty_like(omega)
+    out = torch.zeros((nenv, Q1_NV), dtype=qpos.dtype, device=qpos.device)
+    _rnea_kernel[(nenv,)](
+        qpos,
+        qvel,
+        qacc,
+        constants["body_pos"],
+        constants["body_quat"],
+        constants["joint_anchors"],
+        constants["joint_axes"],
+        constants["body_mass"],
+        constants["body_inertia"],
+        constants["body_ipos"],
+        constants["body_iquat"],
+        poses,
+        omega,
+        velocity,
+        alpha,
+        acceleration,
+        force,
+        moment,
+        out,
+        0.0 if zero_gravity else 9.81,
+        PARENTS=topology.parents,
+        JOINT_TYPES=topology.joint_types,
+        QPOS_ADDRESSES=topology.qpos_addresses,
+        DOF_ADDRESSES=topology.dof_addresses,
+        NUM_BODIES=topology.num_bodies,
+    )
+    return out
 
 
 def rnea_npu(
@@ -242,91 +329,80 @@ def rnea_npu(
     qacc: torch.Tensor,
     topology: Q1Topology,
 ) -> torch.Tensor:
-    """Batched RNEA on NPU, returning M(q)qacc + C(q,qvel)."""
-    if qacc.ndim != 2:
-        raise ValueError("qacc 必须为 (N,nv)")
-    return _rnea_impl(qpos, qvel, qacc.unsqueeze(-1), topology).squeeze(-1)
+    """Fused NPU RNEA matching MuJoCo mj_rne (excluding armature)."""
+    return _rnea_npu_impl(qpos, qvel, qacc, topology, zero_gravity=False)
 
 
 def mass_matrix_npu(qpos: torch.Tensor, topology: Q1Topology) -> torch.Tensor:
-    """Dense mass matrix on NPU computed from RNEA basis accelerations."""
+    """Dense mass matrix on NPU from 28 fused RNEA basis evaluations."""
     nenv = _validate(
         qpos,
         torch.zeros((qpos.shape[0], Q1_NV), dtype=qpos.dtype, device=qpos.device),
         topology,
     )
-    basis = torch.eye(Q1_NV, dtype=qpos.dtype).to(qpos.device)
-    qacc = basis[None].expand(nenv, Q1_NV, Q1_NV)
+    constants = _constants(topology, qpos.device)
     qvel = torch.zeros((nenv, Q1_NV), dtype=qpos.dtype, device=qpos.device)
-    bias = _rnea_impl(
-        qpos,
-        qvel,
-        torch.zeros((nenv, Q1_NV, 1), dtype=qpos.dtype, device=qpos.device),
-        topology,
-    )
-    return _rnea_impl(qpos, qvel, qacc, topology) - bias
+    columns = [
+        _rnea_npu_impl(qpos, qvel, constants["basis"][dof].repeat(nenv, 1), topology, zero_gravity=True)
+        for dof in range(Q1_NV)
+    ]
+    return torch.stack(columns, dim=2) + torch.diag_embed(constants["dof_armature"])[None]
 
 
 def jacobian_npu(
     qpos: torch.Tensor,
     topology: Q1Topology,
+    poses: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """World-frame body-origin Jacobians on NPU."""
+    """World-frame body-origin Jacobians, optionally reusing FK poses."""
     nenv = _validate(
         qpos,
         torch.zeros((qpos.shape[0], Q1_NV), dtype=qpos.dtype, device=qpos.device),
         topology,
     )
-    poses = batched_fk_npu(qpos, topology)
-    pos = poses[..., :3]
-    quat = poses[..., 3:7]
+    if poses is None:
+        poses = batched_fk_npu(qpos, topology)
+    if (
+        not isinstance(poses, torch.Tensor)
+        or not poses.is_npu
+        or poses.dtype != torch.float32
+        or poses.device != qpos.device
+        or poses.shape != (nenv, topology.num_bodies, 7)
+    ):
+        raise ValueError("poses 必须为同设备 float32 (N,26,7) NPU tensor")
+    from .kernels.common import HAS_TRITON
+
+    if not HAS_TRITON:
+        raise RuntimeError("请求 NPU Jacobian，但 Triton Ascend 不可用")
+    from .kernels.jacobian import _jacobian_kernel
+
+    constants = _constants(topology, qpos.device)
     jacp = torch.zeros(
         (nenv, topology.num_bodies, 3, Q1_NV), dtype=qpos.dtype, device=qpos.device
     )
     jacr = torch.zeros_like(jacp)
-    identity = torch.eye(3, dtype=qpos.dtype).to(qpos.device)
-    jacp[:, :, :, 0:3] = identity
-    root_rotation = _quat_matrix(quat[:, 0])
-    jacr[:, :, :, 3:6] = root_rotation[:, None, :, :].expand(
+    root_rotation = _quat_matrix(poses[:, 0, 3:7])
+    jacr[:, :, :, 3:6] = root_rotation[:, None].expand(
         nenv, topology.num_bodies, 3, 3
     )
-    root_pos = pos[:, 0:1]
-    for i in range(topology.num_bodies):
-        for axis_index in range(3):
-            axis = root_rotation[:, :, axis_index]
-            jacp[:, i, :, 3 + axis_index] = _cross(axis, pos[:, i] - root_pos[:, 0])
-        ancestor = i
+    is_ancestor = []
+    for body in range(topology.num_bodies):
+        path = set()
+        ancestor = body
         while ancestor >= 0:
-            if topology.joint_types[ancestor] == JOINT_HINGE:
-                axis = _quat_rotate(
-                    quat[:, ancestor],
-                    torch.as_tensor(
-                        topology.joint_axes[ancestor],
-                        dtype=qpos.dtype,
-                        device=qpos.device,
-                    ),
-                )
-                anchor = pos[:, ancestor] + _quat_rotate(
-                    quat[:, ancestor],
-                    torch.as_tensor(
-                        topology.joint_anchors[ancestor],
-                        dtype=qpos.dtype,
-                        device=qpos.device,
-                    ),
-                )
-                jacp[:, i, :, topology.dof_addresses[ancestor]] = _cross(
-                    axis, pos[:, i] - anchor
-                )
-                jacr[:, i, :, topology.dof_addresses[ancestor]] = axis
-            elif topology.joint_types[ancestor] == JOINT_SLIDE:
-                axis = _quat_rotate(
-                    quat[:, ancestor],
-                    torch.as_tensor(
-                        topology.joint_axes[ancestor],
-                        dtype=qpos.dtype,
-                        device=qpos.device,
-                    ),
-                )
-                jacp[:, i, :, topology.dof_addresses[ancestor]] = axis
+            path.add(ancestor)
             ancestor = topology.parents[ancestor]
+        is_ancestor.append(tuple(candidate in path for candidate in range(topology.num_bodies)))
+    _jacobian_kernel[(nenv,)](
+        poses,
+        constants["joint_anchors"],
+        constants["joint_axes"],
+        jacp,
+        jacr,
+        PARENTS=topology.parents,
+        JOINT_TYPES=topology.joint_types,
+        DOF_ADDRESSES=topology.dof_addresses,
+        IS_ANCESTOR=tuple(is_ancestor),
+        NUM_BODIES=topology.num_bodies,
+    )
     return jacp, jacr
