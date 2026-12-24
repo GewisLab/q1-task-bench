@@ -11,7 +11,7 @@ on:
 
 jobs:
   cpu-test:
-    name: CPU 契约、运行时与 VecEnv 测试
+    name: CPU 契约, 运行时与 VecEnv 测试
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
