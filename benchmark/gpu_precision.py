@@ -212,11 +212,11 @@ def official_state(env) -> dict[str, np.ndarray]:
         state["contact_count"] = np.bincount(
             worldid[valid], minlength=env.num_envs
         ).astype(np.int32)
-        slots = min(int(env.sim.nconmax), 512)
+        slots = min(int(env.sim.cfg.nconmax), 512)
         order = np.argsort(worldid, kind="stable")
         worldid = worldid[order]
         for field in ("geom1", "geom2", "dist"):
-            source = contact.struct.dist if field == "dist" else contact.struct.geom[..., 0 if field == "geom1" else 1]
+            source = contact.struct.dist if field == "dist" else contact.struct.geom[:, 0 if field == "geom1" else 1]
             values = numpy(source).reshape(-1)[valid][order]
             padded = np.zeros((env.num_envs, slots), dtype=values.dtype)
             for env_id in range(env.num_envs):
