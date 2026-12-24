@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-UTC = timezone.utc
+UTC = timezone.utc  # noqa: UP017 - 保持 Python 3.10 兼容
 
 OBS_BLOCKS = {
     "ref_joint_pos": (0, 22),
@@ -184,7 +185,7 @@ def official_state(env) -> dict[str, np.ndarray]:
     try:
         contact = data.contact
         worldid = numpy(contact.worldid).reshape(-1)
-        valid = numpy(contact.dim).reshape(-1) > 0
+        valid = (numpy(contact.dim).reshape(-1) > 0) & (worldid >= 0)
         state["contact_count"] = np.bincount(
             worldid[valid], minlength=env.num_envs
         ).astype(np.int32)
@@ -309,7 +310,7 @@ def make_action_sequence(repo: Path, motion: str, checkpoint: str, seed: int, st
         j = np.arange(22, dtype=np.float32)[None]
         return (0.15 * np.sin(0.07 * t + 0.31 * j) + 0.03 * np.cos(0.13 * t - 0.17 * j)).astype(np.float32)
 
-    env = build_official_env(repo, motion, "cuda", 1, seed, True)
+    env = build_official_env(repo, motion, "cuda", 1, seed, True, auto_reset=True)
     try:
         policy = load_official_policy(checkpoint, "cuda").eval()
         env.reset()
@@ -364,6 +365,12 @@ def run_dynamics_backend(repo: Path, motion: str, seed: int, backend: str, actio
                 if arr.ndim == 0:
                     arr = arr.reshape(1)
                 records.setdefault(key, []).append(arr)
+            done_ids = np.flatnonzero(numpy(done).reshape(-1))
+            if done_ids.size:
+                if native:
+                    env.reset_done(numpy(done).reshape(-1).astype(bool))
+                else:
+                    env.reset(env_ids=torch.as_tensor(done_ids, device=env.device))
         return {k: np.stack(v, axis=0) for k, v in records.items()}
     finally:
         env.close()
@@ -574,7 +581,7 @@ def run_perf(repo: Path, motion: str, checkpoint: str, out: Path) -> dict:
         with torch.no_grad():
             result["policy"][str(batch)] = timed_cuda(lambda x=x: policy(x), 5, 10)
     for num_envs in (64, 256, 1024, 4096):
-        env = build_official_env(repo, motion, "cuda", num_envs, 42, True, large_buffers=False)
+        env = build_official_env(repo, motion, "cuda", num_envs, 42, True, auto_reset=True, large_buffers=False)
         try:
             env.reset()
             action = torch.zeros(num_envs, 22, device="cuda")
@@ -591,7 +598,21 @@ def run_perf(repo: Path, motion: str, checkpoint: str, out: Path) -> dict:
     start = time.perf_counter()
     proc = subprocess.run(cmd, cwd=repo, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     (out / "full_ppo_2304x24.log").write_text(proc.stdout)
-    result["full_ppo"] = {"command": cmd, "returncode": proc.returncode, "wall_s": time.perf_counter()-start, "env_steps": 2304*24}
+    wall_s = time.perf_counter() - start
+    iteration_match = re.search(r"Iteration time:\s*([0-9.]+)s", proc.stdout)
+    collection_match = re.search(r"Collection time:\s*([0-9.]+)s", proc.stdout)
+    learning_match = re.search(r"Learning time:\s*([0-9.]+)s", proc.stdout)
+    iteration_s = float(iteration_match.group(1)) if iteration_match else None
+    result["full_ppo"] = {
+        "command": cmd,
+        "returncode": proc.returncode,
+        "wall_s": wall_s,
+        "iteration_s": iteration_s,
+        "collection_s": float(collection_match.group(1)) if collection_match else None,
+        "learning_s": float(learning_match.group(1)) if learning_match else None,
+        "env_steps": 2304 * 24,
+        "iteration_env_steps_per_s": (2304 * 24 / iteration_s) if iteration_s else None,
+    }
     return result
 
 
