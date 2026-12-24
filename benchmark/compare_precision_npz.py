@@ -40,7 +40,7 @@ def compare_file(reference: Path, candidate: Path, atol: float, rtol: float) -> 
             item = metric(a[key], b[key])
             arrays[key] = item
             if key in DISCRETE:
-                passed = item["equal"]
+                passed = item.get("equal", False)
             else:
                 if a[key].size:
                     ref = a[key].astype(np.float64)
