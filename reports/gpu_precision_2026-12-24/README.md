@@ -1,6 +1,6 @@
 # Q1 GPU 精度采集报告（2026-12-24）
 
-- 状态：**PASS（采集链路完整）**
+- 状态：**核心数值 PASS；元数据存在已知问题（见“已知问题”）**
 - 设备：NVIDIA GeForce RTX 4090D，48GiB，驱动 580.105.08
 - 运行时：Python 3.12.3、torch 2.8.0+cu128、MuJoCo 3.7.0、mujoco-warp 3.7.0.1、Warp 1.12.1、ONNX Runtime GPU 1.20.0
 - 固定 commit：
@@ -47,7 +47,7 @@ Reset 原始状态保存在 `dynamics/reset_*.npz`。
 | Warp CUDA vs Warp CPU | 0.20596 | 0.005337 | 见 manifest |
 | Warp CPU vs native MuJoCo | 0.84445 | 0.20308 | 见 manifest |
 
-轨迹包含 qpos/qvel/qacc、body xpos/xquat、119 维 observation 的 8 个 block、9 项 reward、total reward、done/timeout、contact 数、constraint 数、solver iteration。
+轨迹原始文件包含 qpos/qvel/qacc、body xpos/xquat、119 维 observation 的 8 个 block、9 项 reward、total reward、done/timeout、contact 数、constraint 数、solver iteration。当前 contact/constraint/done 字段的有效性见下方已知问题。
 
 ## Policy / PPO / ONNX
 
@@ -79,6 +79,15 @@ Env 性能（每次 24 步，warmup 5、正式 10 次）：
 | 4096 | 1083.2 ms | 22.16 |
 
 完整 PPO：2304 env × 24 steps，1 iteration，墙钟 **14.25s**，return code 0。
+
+## 已知问题（2026-12-24 复核）
+
+1. **Warp `contact_count` 无效**：原脚本用 `contact.worldid >= 0` 计数，未使用槽位也是 0，因此恒为 `nconmax=512`。真实有效 contact 应使用 `contact.dim > 0` 或 `efc_address >= 0`。
+2. **native `nefc/solver_niter` 维度不一致**：native 多出尾维，导致 manifest 中对应比较为 `shape mismatch / max_abs=null`。应分别取 `[n]` 与 `solver_niter[0]`。
+3. **动态 `done/timeout` 不可直接比较**：原官方确定性配置关闭了 terminations，而 native 仍开启，因此官方 done 恒为 false，native 存在 true。后续运行已去掉官方 `cfg.terminations = {}`。
+4. 上述问题**不影响**已独立重算的 qpos/qvel/qacc、observation、reward、policy、ONNX 和性能数值；但 contact/constraint/done 相关结论不可使用当前提交的原始结果。
+
+采集脚本已修正，现有 NPZ 保留为原始证据，不伪造或回填 contact 数据。
 
 ## 复现
 

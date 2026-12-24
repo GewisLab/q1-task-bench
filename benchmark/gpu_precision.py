@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-UTC = timezone.utc  # noqa: UP017 - 保持 Python 3.10 兼容
+UTC = timezone.utc
 
 OBS_BLOCKS = {
     "ref_joint_pos": (0, 22),
@@ -121,7 +121,6 @@ def build_official_env(
         cfg.commands["motion"].velocity_range = {}
         cfg.commands["motion"].sampling_mode = "start"
         cfg.events = {}
-        cfg.terminations = {}
         for actuator in cfg.scene.entities["robot"].articulation.actuators:
             actuator.delay_min_lag = 0
             actuator.delay_max_lag = 0
@@ -183,8 +182,12 @@ def official_state(env) -> dict[str, np.ndarray]:
     except (AttributeError, KeyError):
         pass
     try:
-        worldid = numpy(data.contact.worldid)
-        state["contact_count"] = (worldid >= 0).sum(axis=-1).astype(np.int32)
+        contact = data.contact
+        worldid = numpy(contact.worldid).reshape(-1)
+        valid = numpy(contact.dim).reshape(-1) > 0
+        state["contact_count"] = np.bincount(
+            worldid[valid], minlength=env.num_envs
+        ).astype(np.int32)
     except (AttributeError, KeyError):
         state["contact_count"] = np.full((env.num_envs,), -1, dtype=np.int32)
     return state
@@ -201,9 +204,9 @@ def native_state(env) -> dict[str, np.ndarray]:
         "xquat": d.xquat.copy()[None],
         "robot_xpos": d.xpos[ids].copy()[None],
         "robot_xquat": d.xquat[ids].copy()[None],
-        "contact_count": np.asarray([[d.ncon]], dtype=np.int32),
-        "nefc": np.asarray([[d.nefc]], dtype=np.int32),
-        "solver_niter": np.asarray([[d.solver_niter]], dtype=np.int32),
+        "contact_count": np.asarray([d.ncon], dtype=np.int32),
+        "nefc": np.asarray([d.nefc], dtype=np.int32),
+        "solver_niter": np.asarray([d.solver_niter[0]], dtype=np.int32),
     }
 
 
