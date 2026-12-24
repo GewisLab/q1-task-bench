@@ -67,6 +67,12 @@ def dump_json(path: Path, data: object) -> None:
 
 
 def numpy(value) -> np.ndarray:
+    # Warp arrays may alias reusable simulation buffers. Always snapshot now.
+    if hasattr(value, "detach"):
+        return value.detach().cpu().numpy().copy()
+    if hasattr(value, "cpu"):
+        return value.cpu().numpy().copy()
+    return np.asarray(value).copy()
     if hasattr(value, "detach"):
         return value.detach().cpu().numpy()
     if hasattr(value, "cpu"):
@@ -150,6 +156,8 @@ def build_native_env(motion: str, seed: int):
         auto_reset=False,
     )
     env.reset_all()
+    if abs(float(env.model.opt.timestep) - 0.002) > 1e-12:
+        raise ValueError(f"native timestep {env.model.opt.timestep} != official 0.002")
     return env
 
 
@@ -165,16 +173,31 @@ def official_reward_terms(env) -> dict[str, np.ndarray]:
     }
 
 
+def model_options(model) -> dict:
+    """Serialize options that materially affect trajectory parity."""
+    opt = model.opt
+    return {
+        "timestep": float(opt.timestep), "integrator": int(opt.integrator),
+        "solver": int(opt.solver), "iterations": int(opt.iterations),
+        "ls_iterations": int(opt.ls_iterations), "tolerance": float(opt.tolerance),
+        "ls_tolerance": float(opt.ls_tolerance), "cone": int(opt.cone),
+        "jacobian": int(opt.jacobian), "impratio": float(opt.impratio),
+        "ccd_iterations": int(opt.ccd_iterations),
+        "gravity": numpy(opt.gravity).tolist(), "nq": int(model.nq),
+        "nv": int(model.nv), "nu": int(model.nu), "nbody": int(model.nbody),
+        "ngeom": int(model.ngeom),
+    }
+
+
 def official_state(env) -> dict[str, np.ndarray]:
     data = env.sim.data
     state = {
-        "qpos": numpy(data.qpos),
-        "qvel": numpy(data.qvel),
-        "qacc": numpy(data.qacc),
-        "xpos": numpy(data.xpos),
-        "xquat": numpy(data.xquat),
-        "nefc": numpy(data.nefc),
+        "qpos": numpy(data.qpos), "qvel": numpy(data.qvel),
+        "qacc": numpy(data.qacc), "xpos": numpy(data.xpos),
+        "xquat": numpy(data.xquat), "nefc": numpy(data.nefc),
         "solver_niter": numpy(data.solver_niter),
+        "qfrc_actuator": numpy(data.qfrc_actuator),
+        "qfrc_constraint": numpy(data.qfrc_constraint),
     }
     try:
         robot = env.scene.entities["robot"].data
@@ -189,6 +212,17 @@ def official_state(env) -> dict[str, np.ndarray]:
         state["contact_count"] = np.bincount(
             worldid[valid], minlength=env.num_envs
         ).astype(np.int32)
+        slots = min(int(env.sim.nconmax), 512)
+        order = np.argsort(worldid, kind="stable")
+        worldid = worldid[order]
+        for field in ("geom1", "geom2", "dist"):
+            values = numpy(getattr(contact, field)).reshape(-1)[valid][order]
+            padded = np.zeros((env.num_envs, slots), dtype=values.dtype)
+            for env_id in range(env.num_envs):
+                selected = values[worldid == env_id][:slots]
+                padded[env_id, : selected.size] = selected
+            state["contact_" + field] = padded
+        state["contact_slots"] = np.asarray([slots], dtype=np.int32)
     except (AttributeError, KeyError):
         state["contact_count"] = np.full((env.num_envs,), -1, dtype=np.int32)
     return state
@@ -208,9 +242,19 @@ def native_state(env) -> dict[str, np.ndarray]:
         "contact_count": np.asarray([d.ncon], dtype=np.int32),
         "nefc": np.asarray([d.nefc], dtype=np.int32),
         "solver_niter": np.asarray([d.solver_niter[0]], dtype=np.int32),
+        "qfrc_actuator": d.qfrc_actuator.copy()[None],
+        "qfrc_constraint": d.qfrc_constraint.copy()[None],
+        "contact_geom1": _native_contacts(d.contact.geom1, d.ncon),
+        "contact_geom2": _native_contacts(d.contact.geom2, d.ncon),
+        "contact_dist": _native_contacts(d.contact.dist, d.ncon),
+        "contact_slots": np.asarray([512], dtype=np.int32),
     }
 
 
+def _native_contacts(values: np.ndarray, count: int) -> np.ndarray:
+    result = np.zeros((1, 512), dtype=values.dtype)
+    result[0, : min(int(count), 512)] = values[: min(int(count), 512)]
+    return result
 def stack_state(state: dict[str, np.ndarray], prefix: str = "") -> dict[str, np.ndarray]:
     return {prefix + k: np.concatenate(v, axis=0) for k, v in state.items()}
 
@@ -244,15 +288,15 @@ def run_reset_parity(repo: Path, motion: str, seed: int, out: Path) -> dict:
         result = {
             "warp_cuda_vs_warp_cpu": {
                 "state": compare_states(states["warp_cuda"], states["warp_cpu"]),
-                "obs": {k: metric(obs["warp_cuda"][s:e], obs["warp_cpu"][s:e]) for k, (s, e) in OBS_BLOCKS.items()},
+                "obs": {k: metric(obs["warp_cuda"][:, s:e], obs["warp_cpu"][:, s:e]) for k, (s, e) in OBS_BLOCKS.items()},
             },
             "warp_cpu_vs_native_mujoco": {
                 "state": compare_states(states["warp_cpu"], states["native_mujoco"]),
-                "obs": {k: metric(obs["warp_cpu"][s:e], obs["native_mujoco"][s:e]) for k, (s, e) in OBS_BLOCKS.items()},
+                "obs": {k: metric(obs["warp_cpu"][:, s:e], obs["native_mujoco"][:, s:e]) for k, (s, e) in OBS_BLOCKS.items()},
             },
         }
         for name in envs:
-            np.savez_compressed(out / f"reset_{name}.npz", **states[name], **{f"obs_{k}": obs[name][s:e] for k, (s, e) in OBS_BLOCKS.items()})
+            np.savez_compressed(out / f"reset_{name}.npz", **states[name], **{f"obs_{k}": obs[name][:, s:e] for k, (s, e) in OBS_BLOCKS.items()})
         return result
     finally:
         for env in envs.values():
@@ -331,10 +375,16 @@ def run_dynamics_backend(repo: Path, motion: str, seed: int, backend: str, actio
     env = build_native_env(motion, seed) if native else build_official_env(
         repo, motion, "cpu" if backend == "warp_cpu" else "cuda", 1, seed, True
     )
+    model = env.model if native else env.sim.mj_model
+    dump_json(out.parent / f"{backend}_model.json", {
+        "backend": backend, "seed": seed, "model_options": model_options(model),
+    })
     records: dict[str, list[np.ndarray]] = {}
+    frozen_steps = 0
     try:
         if not native:
             env.reset()
+        previous = None
         for step in range(actions.shape[0]):
             action = actions[step]
             if native:
@@ -352,10 +402,8 @@ def run_dynamics_backend(repo: Path, motion: str, seed: int, backend: str, actio
                 timeout = numpy(truncated)
                 done = numpy(terminated | truncated)
             row = {
-                **state,
-                "obs": obs,
-                "reward_total": numpy(total),
-                "done": numpy(done),
+                "action": numpy(action)[None], **state, "obs": obs,
+                "reward_total": numpy(total), "done": numpy(done),
                 "timeout": numpy(timeout),
                 **{f"reward_{k}": numpy(v) for k, v in terms.items()},
                 **{f"obs_{k}": obs[:, s:e] for k, (s, e) in OBS_BLOCKS.items()},
@@ -365,34 +413,39 @@ def run_dynamics_backend(repo: Path, motion: str, seed: int, backend: str, actio
                 if arr.ndim == 0:
                     arr = arr.reshape(1)
                 records.setdefault(key, []).append(arr)
+            current = numpy(state["qpos"])
+            frozen_steps += int(previous is not None and np.array_equal(current, previous))
+            previous = current
             done_ids = np.flatnonzero(numpy(done).reshape(-1))
             if done_ids.size:
                 if native:
                     env.reset_done(numpy(done).reshape(-1).astype(bool))
                 else:
                     env.reset(env_ids=torch.as_tensor(done_ids, device=env.device))
-        return {k: np.stack(v, axis=0) for k, v in records.items()}
+        data = {k: np.stack(v, axis=0) for k, v in records.items()}
+        data["frozen_steps"] = np.asarray([frozen_steps], dtype=np.int32)
+        return data
     finally:
         env.close()
-
-
-def save_dynamics(path: Path, data: dict[str, np.ndarray], steps: int) -> None:
-    np.savez_compressed(path, **{k: v[:steps] for k, v in data.items()})
 
 
 def run_dynamics(repo: Path, motion: str, checkpoint: str, seed: int, out: Path, max_steps: int = 500) -> dict:
     summary = {}
     for mode in ("zero", "script", "policy"):
         actions = make_action_sequence(repo, motion, checkpoint, seed, max_steps, mode)
+        np.savez_compressed(out / f"{mode}_actions.npz", actions=actions)
         runs = {
             backend: run_dynamics_backend(repo, motion, seed, backend, actions, out)
             for backend in ("warp_cuda", "warp_cpu", "native_mujoco")
         }
-        for steps in (20, 100, 500):
+        for steps in (20, 100, max_steps):
             if steps > max_steps:
                 continue
             for backend, data in runs.items():
-                save_dynamics(out / f"{mode}_{backend}_{steps}.npz", data, steps)
+                np.savez_compressed(
+                    out / f"{mode}_{backend}_{steps}.npz",
+                    **{k: v[:steps] for k, v in data.items() if k != "frozen_steps"},
+                )
             for group, a_name, b_name in (
                 ("warp_cuda_vs_warp_cpu", "warp_cuda", "warp_cpu"),
                 ("warp_cpu_vs_native_mujoco", "warp_cpu", "native_mujoco"),
@@ -400,13 +453,13 @@ def run_dynamics(repo: Path, motion: str, checkpoint: str, seed: int, out: Path,
                 a, b = runs[a_name], runs[b_name]
                 items = {}
                 for key in sorted(set(a) & set(b)):
-                    if key in ("done", "timeout", "contact_count"):
+                    if key in ("done", "timeout", "contact_count", "contact_geom1", "contact_geom2", "contact_slots"):
                         items[key] = {"equal": bool(np.array_equal(a[key][:steps], b[key][:steps]))}
                     else:
                         items[key] = metric(a[key][:steps], b[key][:steps])
+                items["frozen_steps"] = {"a": int(a["frozen_steps"][0]), "b": int(b["frozen_steps"][0])}
                 summary[f"{group}/{mode}/{steps}"] = items
     return summary
-
 
 def run_eval(repo: Path, motion: str, checkpoint: str, seed: int, episodes: int, num_envs: int, out: Path) -> dict:
     env = build_official_env(repo, motion, "cuda", num_envs, seed, False, auto_reset=False)
@@ -481,6 +534,7 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
     cpu = load_official_policy(checkpoint, "cpu").eval()
     cuda = load_official_policy(checkpoint, "cuda").eval()
     result = {"batches": {}}
+    replay = {"policy": {}, "ppo": {}}
     for batch in (1, 2, 63, 64, 129):
         g = torch.Generator().manual_seed(seed + batch)
         x = torch.randn(batch, 119, generator=g)
@@ -493,6 +547,7 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
             c_cpu = cpu.actor_critic.critic(xc).squeeze(-1)
             c_cuda = cuda.actor_critic.critic(xc.cuda()).squeeze(-1).cpu()
             act_cpu, act_cuda = cpu(x), cuda(x.cuda()).cpu()
+        replay["policy"][str(batch)] = {"actor_obs": x.numpy(), "critic_obs": xc.numpy(), "action_cpu": act_cpu.numpy(), "action_cuda": act_cuda.numpy(), "actor_cpu": a_cpu.numpy(), "critic_cpu": c_cpu.numpy()}
         result["batches"][str(batch)] = {
             "action": metric(act_cpu.numpy(), act_cuda.numpy()),
             "actor": metric(a_cpu.numpy(), a_cuda.cpu().numpy()),
@@ -520,6 +575,7 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
         grads = {n: p.grad.detach().cpu().numpy().copy() for n, p in net.named_parameters()}
         opt.step()
         updates.append({"loss": float(loss.detach()), "metrics": {k: float(v.detach()) for k, v in metrics.items()}, "grads": grads, "params": {n: p.detach().cpu().numpy().copy() for n, p in net.named_parameters()}})
+    replay["ppo"] = {"obs": obs.numpy(), "actions": actions.numpy(), "old_logp": old_logp.numpy(), "advantages": advantages.numpy(), "returns": returns.numpy(), "old_values": old_values.numpy(), "gradients_cpu": updates[0]["grads"], "parameters_cpu": updates[0]["params"]}
     result["ppo"] = {
         "loss": metric([updates[0]["loss"]], [updates[1]["loss"]]),
         "metrics": {k: metric([updates[0]["metrics"][k]], [updates[1]["metrics"][k]]) for k in updates[0]["metrics"]},
@@ -558,6 +614,9 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
     loaded = load_official_policy(checkpoint, "cpu").eval()
     loaded.load_state_dict(torch.load(saved, map_location="cpu", weights_only=False)["model"])
     result["checkpoint_roundtrip"] = metric(cpu(torch.from_numpy(x)).detach().numpy(), loaded(torch.from_numpy(x)).detach().numpy())
+    replay["onnx"] = {"input": x, "torch_cpu": ref_cpu, "torch_cuda": ref_cuda, "onnx_cpu": sess.run(None, {"obs": x})[0]}
+    replay["checkpoint_roundtrip"] = {"model": cpu.state_dict()}
+    np.savez_compressed(out / "replay_tensors.npz", **{f"{group}_{name}": value for group, values in replay.items() if group != "checkpoint_roundtrip" for name, value in values.items()})
     return result
 
 
@@ -638,9 +697,11 @@ def manifest(args: argparse.Namespace, started: str) -> dict:
         "cuda_toolkit": torch.version.cuda,
         "packages": packages,
         "commits": {"mjlab": commit(Path(args.repo).parent / "mjlab"), "primebot_rl_mjlab": commit(args.repo), "q1-task-bench": commit(args.bench)},
+        "code_sha256": {"gpu_precision.py": sha256(Path(__file__)), "compare_precision_npz.py": sha256(Path(__file__).with_name("compare_precision_npz.py")), "verify_precision_npz.py": sha256(Path(__file__).with_name("verify_precision_npz.py"))},
+        "source_roots": {"repo": str(Path(args.repo).resolve()), "bench": str(Path(args.bench).resolve())},
         "sha256": {"motion": sha256(args.motion), "checkpoint": sha256(args.checkpoint)},
         "command": [sys.executable, *sys.argv],
-        "config": {"seed": args.seed, "episodes": args.episodes, "num_envs": args.num_envs},
+        "config": {"seed": args.seed, "episodes": args.episodes, "num_envs": args.num_envs, "dynamics_seeds": args.dynamics_seeds},
     }
 
 
@@ -655,6 +716,7 @@ def main() -> int:
     p.add_argument("--episodes", type=int, default=101)
     p.add_argument("--num-envs", type=int, default=256)
     p.add_argument("--skip-dynamics", action="store_true")
+    p.add_argument("--dynamics-seeds", type=int, nargs="+", default=[42], help="动态对账 seed；主 seed 始终执行")
     p.add_argument("--skip-policy", action="store_true")
     p.add_argument("--skip-perf", action="store_true")
     args = p.parse_args()
@@ -673,7 +735,13 @@ def main() -> int:
     result["reset"] = run_reset_parity(args.repo, args.motion, args.seed, args.output / "dynamics")
     if not args.skip_dynamics:
         print("[3/5] dynamics", flush=True)
-        result["dynamics"] = run_dynamics(args.repo, args.motion, args.checkpoint, args.seed, args.output / "dynamics")
+        dynamics = {}
+        for dynamics_seed in dict.fromkeys([args.seed, *args.dynamics_seeds]):
+            print(f"[3/5] dynamics seed={dynamics_seed}", flush=True)
+            seed_out = args.output / "dynamics" / f"seed_{dynamics_seed}"
+            seed_out.mkdir(parents=True, exist_ok=True)
+            dynamics[str(dynamics_seed)] = run_dynamics(args.repo, args.motion, args.checkpoint, dynamics_seed, seed_out)
+        result["dynamics"] = dynamics
     if not args.skip_policy:
         print("[4/5] policy", flush=True)
         result["policy"] = run_policy_checks(args.checkpoint, args.seed, args.output / "policy")
