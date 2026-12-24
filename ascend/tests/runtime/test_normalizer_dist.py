@@ -12,6 +12,8 @@ except ImportError:
 
 from q1_ascend.training.ppo import EmpiricalNormalizer, sync_normalizer_distributed
 
+pytestmark = pytest.mark.npu
+
 
 def _normalizer_worker(rank: int, world_size: int, port: int, output: str) -> None:
     os.environ["MASTER_ADDR"] = "127.0.0.1"

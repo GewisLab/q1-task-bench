@@ -41,7 +41,13 @@ jobs:
           Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
         run: |
           set -euo pipefail
-          python -m pytest -q ascend/tests
+          cd ascend
+          python -m pytest -q tests -m "not npu"
+
+      - name: 运行上游通用契约测试
+        run: |
+          set -euo pipefail
+          python -m pytest -q upstream/primebot_rl_mjlab/tests
 
   npu-smoke:
     name: Ascend 910B 端到端冒烟
@@ -75,7 +81,8 @@ jobs:
           Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
         run: |
           set -euo pipefail
-          python -m pytest -q ascend/tests
+          cd ascend
+          python -m pytest -q tests
 
       - name: 运行统一精度套件
         env:

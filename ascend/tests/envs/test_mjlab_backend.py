@@ -6,6 +6,8 @@ pytest.importorskip("mujoco_warp")
 
 from q1_ascend.envs.mjlab_env import MjlabVecEnv
 
+pytestmark = pytest.mark.integration
+
 
 def test_mjlab_rejects_invalid_num_envs():
     with pytest.raises(ValueError, match="num_envs"):

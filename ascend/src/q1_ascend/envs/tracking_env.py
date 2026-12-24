@@ -18,9 +18,6 @@
 """
 from __future__ import annotations
 
-import os
-import re
-
 import mujoco
 import numpy as np
 
@@ -41,249 +38,28 @@ from ..contracts import (
     TERM_ANCHOR_POS_Z,
     TERM_EE_POS_Z,
 )
+from .math_utils import (
+    gravity_from_quat,
+    quat_apply_batch,
+    quat_error_magnitude,
+    quat_inv,
+    quat_mul,
+    quat_mul_batch,
+    quat_unique,
+    yaw_quat,
+)
 from .motion_library import MotionLibrary
+from .q1_model import (
+    ANCHOR_BODY,
+    MOTION,
+    XML,
+    actuator_gains,
+    build_q1_model,
+)
 
-
-def _resolve_asset(env_key: str, default_rel: str) -> str:
-    """资源路径解析：环境变量优先；否则按本机资产缓存 / 上游 clone 布局查找。
-
-    Q1 资产（MJCF/motion）来自启元官方仓库（无 LICENSE，仅引用不复制），
-    因此不在本仓库内置。本机缓存位于 /workspace/q1-ascend/assets/q1/，
-    由 scripts/sync_assets.sh 从上游 primebot_rl_mjlab 同步。
-    """
-    val = os.environ.get(env_key)
-    if val:
-        return val
-    for root in ("/workspace/q1-ascend/assets/q1", "/workspace/q1-ascend/upstream",
-                 os.path.expanduser("~/primebot_rl_mjlab")):
-        path = os.path.join(root, default_rel)
-        if os.path.exists(path):
-            return path
-    raise FileNotFoundError(
-        f"找不到 Q1 资源（{env_key} / {default_rel}）。请设置环境变量 "
-        f"{env_key}，或运行 scripts/sync_assets.sh 同步官方资产。"
-    )
-
-
-XML = _resolve_asset("Q1_XML", "robots/q1_v3/xml/q1_v3_mc_without_scene.xml")
-MOTION = _resolve_asset("Q1_MOTION", "motions/q1/q1_getUp.npz")
-
-ANCHOR_BODY = "pelvis"
 # 兼容旧导入名；权威定义已迁移到 q1_ascend.contracts。
 R_STD = REWARD_STD
 NU = ACT_DIM
-
-
-def actuator_gains(name: str) -> tuple[float, float, float]:
-    if name == "waist_roll_joint":
-        return 80.0, 3.5, 36.0
-    if any(k in name for k in ("waist_yaw_joint", "hip_pitch", "hip_yaw",
-                               "hip_roll", "knee_joint")):
-        return 30.0, 1.5, 36.0
-    if "ankle_" in name:
-        return 20.0, 0.8, 21.0
-    if any(k in name for k in ("elbow_joint", "shoulder_pitch",
-                               "shoulder_roll", "shoulder_yaw")):
-        return 20.0, 0.8, 21.0
-    raise KeyError(f"未定义增益的关节: {name}")
-
-
-# ---------------- quat / math utils（与 mjlab lab_api 等价） ----------------
-GRAVITY_W = np.array([0.0, 0.0, -1.0])
-
-def quat_mul_batch(qa: np.ndarray, qb: np.ndarray) -> np.ndarray:
-    """批量 Hamilton 乘积，qa 可为 (4,) 或 (B,4)，qb 为 (B,4)。"""
-    a = np.broadcast_to(qa, qb.shape)
-    aw, ax, ay, az = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-    bw, bx, by, bz = qb[..., 0], qb[..., 1], qb[..., 2], qb[..., 3]
-    out = np.empty_like(qb)
-    out[..., 0] = aw * bw - ax * bx - ay * by - az * bz
-    out[..., 1] = aw * bx + ax * bw + ay * bz - az * by
-    out[..., 2] = aw * by - ax * bz + ay * bw + az * bx
-    out[..., 3] = aw * bz + ax * by - ay * bx + az * bw
-    return out
-
-
-def _cross_batch(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """手写叉积，避免 np.cross 在小数组上的 moveaxis 开销。"""
-    out = np.empty_like(a)
-    out[..., 0] = a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1]
-    out[..., 1] = a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2]
-    out[..., 2] = a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
-    return out
-
-
-def quat_apply_batch(q: np.ndarray, v: np.ndarray) -> np.ndarray:
-    """批量旋转向量，q 可为 (4,) 或 (B,4)，v 为 (B,3)。"""
-    q = np.broadcast_to(q, v.shape[:-1] + (4,))
-    qw = q[..., 0:1]
-    qv = q[..., 1:4]
-    t = 2.0 * _cross_batch(qv, v)
-    return v + qw * t + _cross_batch(qv, t)
-
-
-
-
-def quat_unique(q: np.ndarray) -> np.ndarray:
-    return q * np.sign(q[3]) if q[3] < 0 else q
-
-
-def quat_mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    out = np.empty(4)
-    mujoco.mju_mulQuat(out, a, b)
-    return out
-
-
-def quat_inv(q: np.ndarray) -> np.ndarray:
-    out = np.empty(4)
-    mujoco.mju_negQuat(out, q)
-    return out
-
-
-def quat_to_mat(q: np.ndarray) -> np.ndarray:
-    m = np.empty(9)
-    mujoco.mju_quat2Mat(m, q)
-    return m.reshape(3, 3)
-
-
-def quat_apply(q: np.ndarray, v: np.ndarray) -> np.ndarray:
-    out = np.empty(3)
-    mujoco.mju_rotVecQuat(out, v, q)
-    return out
-
-
-def gravity_from_quat(q: np.ndarray) -> np.ndarray:
-    """R^T @ (0,0,-1)，等价于用共轭四元数旋转重力向量。"""
-    out = np.empty(3)
-    qc = np.empty(4)
-    mujoco.mju_negQuat(qc, q)
-    mujoco.mju_rotVecQuat(out, GRAVITY_W, qc)
-    return out
-
-
-def quat_error_magnitude(q1: np.ndarray, q2: np.ndarray) -> float:
-    d = abs(float(np.dot(q1, q2)))
-    return 2.0 * np.arccos(np.clip(d, 0.0, 1.0))
-
-
-def yaw_quat(q: np.ndarray) -> np.ndarray:
-    w, x, y, z = quat_unique(q)
-    yaw = np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
-    return np.array([np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)])
-
-
-FEET_RE = re.compile(r"^(left|right)_foot[1-7]_collision$")
-COLLISION_RE = re.compile(r".*_collision$")
-
-
-def validate_motion_file(path: str) -> dict[str, tuple[int, ...]]:
-    """在创建 worker 前验证 mjlab motion NPZ 的内容契约。"""
-    required = (
-        "fps", "joint_pos", "joint_vel", "body_pos_w", "body_quat_w",
-        "body_lin_vel_w", "body_ang_vel_w",
-    )
-    with np.load(path, allow_pickle=False) as data:
-        missing = [name for name in required if name not in data]
-        if missing:
-            raise ValueError(f"motion 缺少字段: {missing}")
-        shapes = {name: data[name].shape for name in required}
-        frames = shapes["joint_pos"][0] if shapes["joint_pos"] else 0
-        if frames < 1:
-            raise ValueError("motion 帧数必须 >= 1")
-        if shapes["joint_pos"] != (frames, ACT_DIM) or shapes["joint_vel"] != (frames, ACT_DIM):
-            raise ValueError(f"motion 关节维度错误: {shapes['joint_pos']} / {shapes['joint_vel']}")
-        for name in ("body_pos_w", "body_quat_w", "body_lin_vel_w", "body_ang_vel_w"):
-            width = 4 if name == "body_quat_w" else 3
-            if shapes[name] != (frames, 26, width):
-                raise ValueError(f"motion {name} 形状错误: {shapes[name]}")
-        fps_array = np.asarray(data["fps"])
-        if fps_array.shape != (1,):
-            raise ValueError(f"motion fps 形状错误: {fps_array.shape}")
-        fps = float(fps_array[0])
-        if not np.isfinite(fps) or fps <= 0:
-            raise ValueError(f"motion fps 非法: {fps}")
-        for name in required:
-            if name != "fps" and not np.isfinite(data[name]).all():
-                raise ValueError(f"motion {name} 包含 NaN/Inf")
-    return shapes
-
-
-def build_q1_model(xml_path: str) -> mujoco.MjModel:
-    """按官方 q1_v3_constants.FULL_COLLISION 的规则构建模型。
-
-    官方规则（mjlab CollisionCfg.edit_spec）：
-      - 只保留名字匹配 `.*_collision` 的 geom 参与碰撞
-      - 脚部（foot1-7）condim=3、priority=1、friction[0]=0.6
-      - 其余 collision geom condim=1（允许自碰撞）
-      - 不匹配的 geom 全部 contype=conaffinity=0
-    地面沿用 q1_v3_mc.xml 的 plane 参数（contype=1, affinity=0, priority=1,
-    friction 0.6, condim 3）。
-    """
-    spec = mujoco.MjSpec.from_file(xml_path)
-    for g in spec.geoms:
-        name = g.name
-        # 官方 CollisionCfg 只修改/禁用具名 geom；未命名 visual geom 保留 XML 碰撞属性。
-        if name is None:
-            continue
-        if COLLISION_RE.fullmatch(name):
-            if FEET_RE.fullmatch(name):
-                g.condim = 3
-                g.priority = 1
-                g.friction[0] = 0.6
-            else:
-                g.condim = 1
-                g.priority = 0
-            g.contype = 1
-            g.conaffinity = 1
-        else:
-            g.contype = 0
-            g.conaffinity = 0
-
-    terrain_body = spec.worldbody.add_body(name="terrain")
-    terrain_body.add_geom(
-        name="terrain",
-        type=mujoco.mjtGeom.mjGEOM_PLANE,
-        size=(0.0, 0.0, 0.01),
-    )
-
-    # 与官方 BuiltinPositionActuator 一致：保留 XML motor，并额外添加 position actuator。
-    for joint_name in DEFAULT_JOINT_POS:
-        stiffness, damping, effort_limit = actuator_gains(joint_name)
-        actuator = spec.add_actuator(name=joint_name, target=joint_name)
-        actuator.trntype = mujoco.mjtTrn.mjTRN_JOINT
-        actuator.dyntype = mujoco.mjtDyn.mjDYN_NONE
-        actuator.gaintype = mujoco.mjtGain.mjGAIN_FIXED
-        actuator.biastype = mujoco.mjtBias.mjBIAS_AFFINE
-        actuator.gainprm[0] = stiffness
-        actuator.biasprm[1] = -stiffness
-        actuator.biasprm[2] = -damping
-        actuator.inheritrange = 0.0
-        actuator.ctrllimited = False
-        actuator.forcelimited = True
-        actuator.forcerange[:] = np.array([-effort_limit, effort_limit])
-        target_range = spec.joint(joint_name).range
-        delta = effort_limit / stiffness
-        actuator.ctrlrange[:] = np.array([target_range[0] - delta, target_range[1] + delta])
-        spec.joint(joint_name).armature = 0.002
-
-    model = spec.compile()
-    # 与官方 MujocoCfg 完全对齐；XML 默认 timestep=0.001/Euler 不能直接使用。
-    model.opt.timestep = SIM_DT
-    model.opt.integrator = int(mujoco.mjtIntegrator.mjINT_IMPLICITFAST)
-    model.opt.iterations = 10
-    model.opt.ls_iterations = 20
-    model.opt.ccd_iterations = 500
-    model.opt.cone = int(mujoco.mjtCone.mjCONE_PYRAMIDAL)
-    model.opt.jacobian = int(mujoco.mjtJacobian.mjJAC_SPARSE)
-    model.opt.solver = int(mujoco.mjtSolver.mjSOL_NEWTON)
-    model.opt.impratio = 1.0
-    model.opt.gravity[:] = (0.0, 0.0, -9.81)
-    model.opt.tolerance = 1e-8
-    model.opt.ls_tolerance = 0.01
-    # 精度对标默认开启 sensor；性能场景可显式关闭。
-    if os.environ.get("Q1_DISABLE_SENSORS", "0") != "0":
-        model.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_SENSOR)
-    return model
 
 
 class Q1TrackingEnv:
@@ -724,12 +500,29 @@ class Q1TrackingEnv:
             self._reset_one(int(i))
 
     # ---------------- step ----------------
-    def step(self, actions: np.ndarray, active_mask: np.ndarray | None = None):
+    def step(
+        self,
+        actions: np.ndarray,
+        active_mask: np.ndarray | None = None,
+        defer_postprocess: bool = False,
+        npu_input_views: dict[str, np.ndarray] | None = None,
+        reset_obs_out: np.ndarray | None = None,
+        noise_out: np.ndarray | None = None,
+    ):
         """actions: (nenv, nu) -> obs, rewards, dones, infos。
 
         active_mask=False 的环境保持物理/参考时间不变，返回零奖励、零终止和
         零奖励项；其观测为当前状态的无噪声观测。评估阶段用它跳过已结束环境。
+        defer_postprocess 用于主进程集中 NPU 后处理：worker 只写 packed 输入。
         """
+        if defer_postprocess and (
+            npu_input_views is None or reset_obs_out is None or noise_out is None
+        ):
+            raise ValueError(
+                "defer_postprocess 需要 npu_input_views、reset_obs_out 与 noise_out"
+            )
+        if defer_postprocess and self.post_device is not None:
+            raise ValueError("defer_postprocess 不能与 worker NPU 后处理同时启用")
         n = self.nenv
         if active_mask is None:
             active_ids = np.arange(n)
@@ -836,7 +629,7 @@ class Q1TrackingEnv:
             states[i] = st
             refs[i] = ref
 
-            if self.post_device is None:
+            if not defer_postprocess and self.post_device is None:
                 # ---- 参考帧重锚定（mjlab update_relative_body_poses）----
                 idx = self.cmd_body_idx
                 body_pos_rel, body_quat_rel = self.relative_reference(i, st, ref)
@@ -881,7 +674,23 @@ class Q1TrackingEnv:
                 if abs(st["body_pos"][j][2] - ref["body_pos"][j][2]) > TERM_EE_POS_Z:
                     dones[i] = True
 
-        if self.post_device is not None:
+        if defer_postprocess:
+            obs = np.zeros((n, OBS_DIM), dtype=np.float32)
+            self._pack_npu_inputs(
+                actions, states, refs, nan_env, self_hits_all, npu_input_views
+            )
+            if self.obs_noise:
+                noise = self.obs_noise_stds
+                for i in active_ids:
+                    if states[i] is None:
+                        continue
+                    noise_out[i, 44:47] = self.rng.normal(0.0, noise[0], 3)
+                    noise_out[i, 47:50] = self.rng.normal(0.0, noise[1], 3)
+                    noise_out[i, 50:53] = self.rng.normal(0.0, noise[2], 3)
+                    noise_out[i, 53:75] = self.rng.normal(0.0, noise[3], 22)
+                    noise_out[i, 75:97] = self.rng.normal(0.0, noise[4], 22)
+            self.last_action[active] = actions[active]
+        elif self.post_device is not None:
             terms, rewards, obs = self._postprocess_npu(
                 actions, states, refs, nan_env, self_hits_all
             )
@@ -947,18 +756,15 @@ class Q1TrackingEnv:
                 self._reset_one(int(i))
                 st = self._robot_state(self.datas[i], int(i))
                 ref = self._ref_at(self.t[i], i)
-                self._obs_row(int(i), st, ref, anchor_i, self.datas[i], out=obs[i])
+                target_obs = reset_obs_out if defer_postprocess else obs
+                self._obs_row(int(i), st, ref, anchor_i, self.datas[i], out=target_obs[i])
 
         infos = {"terms": terms, "nan": nan_env, "time_outs": timeouts}
         return obs, rewards, dones, infos
 
-    def _postprocess_npu(self, actions, states, refs, nan_env, self_hits):
-        import torch
-
-        from ..kernels.native_ops import TERM_NAMES, native_step_ops_npu
-
+    def _pack_npu_inputs(self, actions, states, refs, nan_env, self_hits, cpu):
+        """Fill native_ops packed input views without launching an NPU kernel."""
         n = self.nenv
-        cpu = self._npu_cpu_inputs
         for name in (
             "ref_pos", "ref_quat", "ref_lin", "ref_ang",
             "robot_pos", "robot_quat", "robot_lin", "robot_ang",
@@ -995,6 +801,15 @@ class Q1TrackingEnv:
             cpu["last_action"][i] = self.last_action[i]
             cpu["actions"][i] = actions[i]
             cpu["self_hits"][i] = self_hits[i]
+
+    def _postprocess_npu(self, actions, states, refs, nan_env, self_hits):
+        import torch
+
+        from ..kernels.native_ops import TERM_NAMES, native_step_ops_npu
+
+        n = self.nenv
+        cpu = self._npu_cpu_inputs
+        self._pack_npu_inputs(actions, states, refs, nan_env, self_hits, cpu)
 
         # 常驻 staging + 单次 H2D；kernel 使用 packed buffer 上的连续视图。
         self._npu_packed_input.copy_(torch.from_numpy(self._npu_cpu_input_buffer))

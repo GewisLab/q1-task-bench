@@ -7,28 +7,31 @@ MJCF/URDF 资产来自启元官方仓库（仅引用不分发）。
 
 ## 定位
 
-本仓库是 GewisLab Q1 技术栈的**任务与评测中枢**：
+本仓库是 GewisLab Q1 技术栈的**任务、数据与异构执行中枢**：
 
-```
-PrimebotTech/primebot_rl_mjlab  ← 官方环境与任务（唯一事实来源，不 fork 长期持有）
+```text
+PrimebotTech/primebot_rl_mjlab  ← 官方 Q1 任务、资产与精度参考
             │
             ▼
-GewisLab/q1-task-bench          ← 本仓库：Q1 任务清单 + 动作数据集 + 统一 benchmark
+GewisLab/q1-task-bench          ← 任务/数据/benchmark + Ascend 训练、推理、物理算子
             │
             ▼
-GewisLab/primebot-ascend        ← 设备抽象层（GPU/NPU）+ sim2sim + 部署
+GewisLab/q1-docker              ← 可复现镜像与运行编排（独立仓库）
 ```
+
+`ascend/` 是 Ascend 专属实现；通用设备抽象、benchmark schema 和精度工具按小 PR 向上游贡献。
 
 ## 目录
 
 | 目录 | 内容 |
 |---|---|
-| `tasks/` | Q1 任务定义与配置（tracking 起步，逐步扩展到 manipulation） |
-| `datasets/` | 动作数据集清单与转换脚本（重定向到 Q1 的 npz / LeRobot） |
-| `benchmark/` | 统一 benchmark 协议：指标定义 + 评测脚本 |
-| `reports/` | GPU / NPU 对标报告（结构化 JSON + 可读摘要） |
-| `docs/` | 设计文档与决策记录 |
-| `scripts/` | 工具脚本 |
+| `tasks/` | Q1 任务定义与配置 |
+| `datasets/` | 动作数据集清单与转换脚本 |
+| `benchmark/` | 统一 benchmark 协议与指标定义 |
+| `ascend/` | NPU/GPU 运行时、PPO、Triton、物理算子、CLI 与测试 |
+| `reports/` | 精度、性能、审计与复现证据 |
+| `docs/` | 架构、适配与上游贡献文档 |
+| `scripts/` | 仓库级工具脚本 |
 
 ## 统一 benchmark 指标
 
@@ -52,15 +55,25 @@ GewisLab/primebot-ascend        ← 设备抽象层（GPU/NPU）+ sim2sim + 部�
 git clone https://atomgit.com/PrimebotTech/primebot_rl_mjlab.git
 git clone https://atomgit.com/PrimebotTech/mjlab.git
 
-# 2. 安装（Python 3.11）
-cd mjlab && pip install -e . && cd ..
-cd primebot_rl_mjlab && pip install -e . && cd ..
+# 2. 安装 Ascend 运行时
+cd ascend
+pip install -r requirements-native.txt
+pip install --no-deps -e .
+cd ..
 
-# 3. 训练（GPU）
-python primebot_rl_mjlab/scripts/train.py --task Q1-Tracking-No-State-Estimation
+# 3. 配置官方资产（仅引用，不复制）
+export Q1_XML=/path/to/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
+export Q1_MOTION=/path/to/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
 
-# 4. 统一 benchmark
-python benchmark/run_benchmark.py --task Q1-Tracking-No-State-Estimation --device cuda:0 --episodes 100
+# 4. NPU 训练：自动标定真实 worker 数
+q1-ascend-train --device npu:0 --num-envs 2304 --workers auto \
+  --iterations 3000 --gae-backend triton
+
+# 5. 评估 / benchmark / 物理算子
+q1-ascend-eval --ckpt logs/training/<run>/model_3000.pt --device npu:0
+q1-ascend-bench --backend native --checkpoint logs/training/<run>/model_3000.pt \
+  --device npu:0 --num-envs 512 --iterations 50
+q1-ascend-physics-bench --output reports/physics_benchmark.json
 ```
 
 ## 数据集来源

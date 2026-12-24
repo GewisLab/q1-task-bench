@@ -113,11 +113,10 @@ def cuda_available() -> bool:
 def npu_available() -> bool:
     try:
         import torch
-
         import torch_npu  # noqa: F401
 
         return bool(torch.npu.is_available())
-    except Exception:
+    except (ImportError, RuntimeError):
         return False
 
 
@@ -142,17 +141,16 @@ def summarize_plan(plan: DevicePlan) -> str:
 
             name = torch.cuda.get_device_name(plan.local_rank)
             parts.append(f"({name})")
-        except Exception:
+        except (ImportError, RuntimeError):
             pass
     if plan.policy_device.startswith("npu"):
         try:
             import torch
-
             import torch_npu  # noqa: F401
 
             name = torch.npu.get_device_name(plan.local_rank)
             parts.append(f"({name})")
-        except Exception:
+        except (ImportError, RuntimeError):
             pass
     return " ".join(parts)
 
@@ -207,6 +205,6 @@ def collect_environment() -> dict[str, Any]:
     for mod, key in (("mujoco", "mujoco"), ("warp", "warp")):
         try:
             info[key] = __import__(mod).__version__
-        except Exception:
+        except (ImportError, AttributeError):
             pass
     return info

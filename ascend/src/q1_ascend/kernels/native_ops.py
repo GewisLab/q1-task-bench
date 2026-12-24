@@ -28,6 +28,29 @@ TERM_NAMES = (
 )
 
 
+def native_input_shapes(n: int) -> dict[str, tuple[int, ...]]:
+    shapes = {
+        "ref_pos": (n, 14, 3), "ref_quat": (n, 14, 4),
+        "ref_lin": (n, 14, 3), "ref_ang": (n, 14, 3),
+        "robot_pos": (n, 14, 3), "robot_quat": (n, 14, 4),
+        "robot_lin": (n, 14, 3), "robot_ang": (n, 14, 3),
+        "ref_anchor_pos": (n, 3), "ref_anchor_quat": (n, 4),
+        "anchor_pos": (n, 3), "anchor_quat": (n, 4),
+        "joint_pos": (n, 22), "robot_joint_pos": (n, 22),
+        "joint_vel": (n, 22), "robot_joint_vel": (n, 22),
+        "base_ang_vel": (n, 3), "last_action": (n, 22),
+        "actions": (n, 22), "self_hits": (n,), "nan_mask": (n,),
+    }
+    shapes["default_joint"] = (22,)
+    shapes["joint_lower"] = (22,)
+    shapes["joint_upper"] = (22,)
+    return shapes
+
+
+def native_output_shapes(n: int) -> dict[str, tuple[int, ...]]:
+    return {"terms": (n, 9), "reward": (n,), "obs": (n, 119)}
+
+
 def _quat_mul_np(qa: np.ndarray, qb: np.ndarray) -> np.ndarray:
     aw, ax, ay, az = qa
     bw, bx, by, bz = qb

@@ -1,0 +1,234 @@
+schema_version: "1.0"
+project: Q1-AscendSim
+date: "2026-12-24"
+reference_backend: native_mujoco_cpu
+target_hardware: ascend_910b
+default_precision: fp32
+rules:
+  - 每个算子必须有 Native MuJoCo 或独立数学参考实现。
+  - 禁止静默 CPU fallback；请求 NPU 后端失败必须显式报错。
+  - kernel 加速不代表端到端加速。
+  - 改变物理语义的后端必须标记为 independent_physics_backend。
+  - 未在 910C/950 实跑的算子标记为 uncertified。
+
+operators:
+  - id: q1.batched_forward_kinematics
+    name: Q1BatchedFK
+    status: implemented
+    reference:
+      backend: mujoco_cpu
+      function: mujoco.mj_kinematics
+      output: data.xpos/data.xquat
+    target:
+      backend: triton_ascend
+      entrypoint: q1_ascend.physics.operators.batched_fk_npu
+    input:
+      qpos:
+        shape: [N_ENV, 29]
+        dtype: float32
+        memory: npu
+      topology:
+        type: static
+        memory: constant
+        fields: [body_parent, body_pos, body_quat, joint_type, qpos_address, joint_anchor, joint_axis]
+    output:
+      body_pose:
+        shape: [N_ENV, 26, 7]
+        dtype: float32
+        memory: npu
+        layout: [position_xyz, quaternion_wxyz]
+    properties:
+      topology_static: true
+      shape_static: true
+      batch_independent: true
+      dynamic_contact: false
+      differentiable: not_required
+    validation:
+      unit_test: required
+      mujoco_reference_test: required
+      trajectory_test: required
+      atol: 0.000002
+      rtol: 0.000001
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+    acceptance:
+      numerical_equivalence: required
+      end_to_end_benchmark: required
+      profiling_artifact: required
+
+  - id: q1.integration.explicit_substep
+    name: Q1Integration
+    status: implemented
+    scope: 显式自由基位置/四元数与 hinge 位置积分子步；不替代 MuJoCo implicitfast 完整积分。
+    reference:
+      backend: explicit_math
+      function: q1_ascend.physics.operators.explicit_integrate_positions_cpu
+      secondary_reference: mujoco.mju_quatIntegrate
+    target:
+      backend: triton_ascend
+      entrypoint: q1_ascend.physics.operators.explicit_integrate_positions_npu
+    input:
+      qpos:
+        shape: [N_ENV, 29]
+        dtype: float32
+        memory: npu
+      qvel:
+        shape: [N_ENV, 28]
+        dtype: float32
+        memory: npu
+      dt:
+        type: scalar
+        dtype: float32
+    output:
+      qpos_next:
+        shape: [N_ENV, 29]
+        dtype: float32
+        memory: npu
+    properties:
+      topology_static: true
+      shape_static: true
+      batch_independent: true
+      dynamic_contact: false
+      differentiable: not_required
+    validation:
+      unit_test: required
+      trajectory_test: required
+      zero_angular_velocity_test: required
+      atol: 0.000002
+      rtol: 0.000001
+    fallback:
+      backend: explicit_math_cpu
+      silent_fallback: false
+    acceptance:
+      numerical_equivalence: required
+      end_to_end_benchmark: not_claimed_until_integrated
+      profiling_artifact: required
+
+  - id: q1.pd_controller
+    name: Q1PDController
+    status: planned
+    reference:
+      backend: mujoco_cpu
+      function: position_actuator_force
+    target:
+      backend: triton_ascend
+    input:
+      qpos: [N_ENV, 29]
+      qvel: [N_ENV, 28]
+      target: [N_ENV, 22]
+      gains: [22, 3]
+    output:
+      torque: [N_ENV, 22]
+    properties:
+      topology_static: true
+      batch_independent: true
+    validation:
+      actuator_force_test: required
+      effort_limit_test: required
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+
+  - id: q1.rnea
+    name: Q1RNEA
+    status: planned
+    reference:
+      backend: mujoco_cpu
+      function: mujoco.mj_rne
+    target:
+      backend: triton_ascend
+    input:
+      qpos: [N_ENV, 29]
+      qvel: [N_ENV, 28]
+      qacc: [N_ENV, 28]
+    output:
+      generalized_force: [N_ENV, 28]
+    properties:
+      topology_static: true
+      batch_independent: true
+      dynamic_contact: false
+    validation:
+      intermediate_force_test: required
+      trajectory_test: required
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+
+  - id: q1.mass_matrix
+    name: Q1MassMatrix
+    status: planned
+    reference:
+      backend: mujoco_cpu
+      function: mujoco.mj_fullM
+    target:
+      backend: triton_ascend
+    input:
+      qpos: [N_ENV, 29]
+    output:
+      mass_matrix: [N_ENV, 28, 28]
+    properties:
+      topology_static: true
+      shape_static: true
+      batch_independent: true
+    validation:
+      symmetry_test: required
+      mujoco_reference_test: required
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+
+  - id: q1.jacobian
+    name: Q1Jacobian
+    status: planned
+    reference:
+      backend: mujoco_cpu
+      function: mujoco.mj_jacBody
+    target:
+      backend: triton_ascend
+    input:
+      qpos: [N_ENV, 29]
+      body_ids: [N_CONTACTS]
+    output:
+      jacobian: [N_ENV, N_CONTACTS, 3, 28]
+    properties:
+      topology_static: true
+      dynamic_contact: true
+    validation:
+      body_jacobian_test: required
+      contact_jacobian_test: required
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+
+  - id: q1.contact_solver
+    name: Q1ContactSolver
+    status: research
+    reference:
+      backend: mujoco_cpu
+      function: mujoco.mj_step constraint solver
+    target:
+      backend: triton_ascend
+    input:
+      mass_matrix: [N_ENV, 28, 28]
+      jacobian: [N_ENV, MAX_CONTACTS, 3, 28]
+      contact_mask: [N_ENV, MAX_CONTACTS]
+      friction: [N_ENV, MAX_CONTACTS]
+    output:
+      contact_force: [N_ENV, MAX_CONTACTS, 3]
+    properties:
+      topology_static: true
+      shape_static: true
+      dynamic_contact: true
+      semantics_may_differ: true
+    validation:
+      contact_force_test: required
+      long_trajectory_test: required
+      stability_test: required
+    fallback:
+      backend: mujoco_cpu
+      silent_fallback: false
+    acceptance:
+      independent_physics_backend_label: required
+      numerical_equivalence: not_assumed
+      end_to_end_benchmark: required

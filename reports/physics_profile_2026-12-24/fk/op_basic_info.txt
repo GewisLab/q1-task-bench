@@ -1,0 +1,10 @@
+Op Name=_batched_fk_kernel
+Block Dim=48
+Run Soc Version=Ascend910_9382
+Device Id=0
+Pid=352607
+Current Freq=1800
+Rated Freq=1800
+Is MC2=0
+Is Lccl=0
+Has Simt=0

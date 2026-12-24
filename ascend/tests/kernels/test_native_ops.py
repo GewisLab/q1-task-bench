@@ -16,6 +16,7 @@ from q1_ascend.kernels.native_ops import (
 from q1_ascend.kernels.ppo_ops import gae_advantages, gae_torch
 
 
+@pytest.mark.npu
 def test_native_step_ops_triton_matches_cpu():
     if not getattr(torch, "npu", None) or not torch.npu.is_available():
         pytest.skip("NPU unavailable")
@@ -46,6 +47,7 @@ def test_joint_limit_uses_robot_joint_position():
         assert float(npu_terms[0, 7]) == 22.0
 
 
+@pytest.mark.npu
 def test_native_env_npu_postprocess_matches_cpu():
     if not getattr(torch, "npu", None) or not torch.npu.is_available():
         pytest.skip("NPU unavailable")
@@ -71,6 +73,7 @@ def test_native_env_npu_postprocess_matches_cpu():
         npu.close()
 
 
+@pytest.mark.npu
 def test_native_env_npu_postprocess_preserves_obs_noise():
     if not getattr(torch, "npu", None) or not torch.npu.is_available():
         pytest.skip("NPU unavailable")
@@ -95,6 +98,7 @@ def test_native_env_npu_postprocess_preserves_obs_noise():
         npu.close()
 
 
+@pytest.mark.npu
 def test_gae_triton_matches_torch():
     if not getattr(torch, "npu", None) or not torch.npu.is_available():
         pytest.skip("NPU unavailable")

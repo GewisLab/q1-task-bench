@@ -11,13 +11,23 @@
 PrimebotTech/primebot_rl_mjlab   ← 官方环境、任务与精度基准
         │
         ▼
-q1_ascend/contracts.py           ← 22DOF / 119 obs / 22 action / checkpoint 契约
-        │
-        ├─ runtime/              ← checkpoint、normalizer、确定性策略、评估、ONNX
-        ├─ envs/                 ← native MuJoCo 多进程 + 官方 mjlab/Warp 适配器
-        ├─ training/             ← torch_npu PPO（scalar std、timeout bootstrap、resume）
-        ├─ kernels/              ← Triton GAE 融合算子 + reward 实验
-        └─ benchmark.py          ← GPU/NPU 同构报告
+q1_ascend/
+├── contracts.py                 ← 22DOF / 119 obs / 22 action / schema
+├── devices.py                   ← policy_device / sim_device 分离
+├── hardware.py                  ← Ascend 能力探测与认证边界
+├── envs/
+│   ├── q1_model.py              ← 资产解析、模型构建、motion 校验
+│   ├── math_utils.py            ← 四元数与参考帧数学
+│   ├── tracking_env.py          ← native 环境编排
+│   ├── vec_env.py               ← 多进程 shared-memory + worker 标定
+│   └── mjlab_env.py             ← 官方 Warp CPU/CUDA adapter
+├── runtime/                     ← checkpoint、policy、evaluation、ONNX
+├── training/                    ← PPO 与可安装训练 CLI
+├── kernels/                     ← 生产 Triton：native 后处理、GAE
+├── physics/                     ← FK、integration 原型与算子契约
+├── benchmark.py                 ← GPU/NPU 同构报告
+├── doctor.py                    ← NPU/CANN/资产/反向传播自检
+└── tools/                       ← evaluate / parity / benchmark CLI
 ```
 
 ## 目录
@@ -25,16 +35,18 @@ q1_ascend/contracts.py           ← 22DOF / 119 obs / 22 action / checkpoint �
 ```
 src/q1_ascend/
 ├── contracts.py         # Q1 本体、观测、动作、checkpoint/report schema
-├── runtime/             # checkpoint、确定性策略、评估、ONNX 导出
 ├── devices.py           # 设备抽象层（policy_device / sim_device 分离）
-├── benchmark.py         # 统一 benchmark（指标对齐 mjlab 官方）
-├── envs/                # 原生 MuJoCo 环境（模型/执行器/碰撞对齐官方）
-├── training/            # PPO 训练器（原生 MuJoCo 后端）
-├── kernels/             # Triton GAE 融合算子 + reward 实验
-├── doctor.py            # NPU/CANN/资产/反向传播自检
-└── tools/               # evaluate / parity / plot
-scripts/                # 入口脚本
-docs/                   # 技术文档（保留）
+├── hardware.py          # Ascend 能力探测
+├── envs/                # q1_model、math_utils、native/mjlab 后端、VecEnv
+├── runtime/             # checkpoint、确定性策略、评估、ONNX 导出
+├── training/            # PPO 训练器与 CLI
+├── kernels/             # native 后处理与 GAE Triton 算子
+├── physics/             # topology、CPU 参考、Triton kernel、算子 benchmark
+├── benchmark.py         # 统一 benchmark
+├── doctor.py            # 环境自检
+└── tools/               # 精度与评测 CLI
+tests/                   # unit / envs / kernels / physics / runtime
+scripts/                 # 开发包装器与 smoke
 ```
 
 ## 快速开始
@@ -49,25 +61,29 @@ pip install --no-deps -e .
 export Q1_XML=/path/to/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
 export Q1_MOTION=/path/to/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
 
-# 1) NPU 训练（原生 MuJoCo CPU 物理 + torch_npu 策略 + Triton GAE）
-PRIMEBOT_DEVICE=npu:0 python scripts/train.py --num-envs 2304 --workers 64 \
+# 1) NPU 训练：真实短程标定选择 worker 数
+q1-ascend-train --device npu:0 --num-envs 2304 --workers auto \
     --iterations 3000 --gae-backend triton --logdir logs/training
 
-# 1.1) 单卡 NPU 后处理（重锚定/奖励/观测融合到 Triton）
-PRIMEBOT_DEVICE=npu:0 python scripts/train.py --num-envs 64 --workers 1 \
+# 1.1) 显式 worker 数仍然优先
+q1-ascend-train --device npu:0 --num-envs 2304 --workers 48 \
+    --iterations 3000 --logdir logs/training
+
+# 1.2) 单卡 NPU 后处理（重锚定/奖励/观测融合到 Triton）
+q1-ascend-train --device npu:0 --num-envs 64 --workers 1 \
     --post-devices npu:0 --iterations 100 --logdir logs/training
 
-# 1.2) 双卡 HCCL 数据并行（每卡 32 env、1 worker、1 个 NPU 后处理设备）
+# 1.3) 双卡 HCCL 数据并行（每卡 32 env、1 worker、1 个 NPU 后处理设备）
 MASTER_ADDR=127.0.0.1 MASTER_PORT=29501 HCCL_NPU_SOCKET_PORT_RANGE=26700-26800 \
-python -m torch.distributed.run --nproc_per_node=2 scripts/train.py \
+python -m torch.distributed.run --nproc_per_node=2 -m q1_ascend.training.cli \
     --num-envs 32 --workers 1 --post-devices npu:0,npu:1 \
     --iterations 100 --logdir logs/training
 
 # 2) 评估 / sim2sim / ONNX
-python -m q1_ascend.tools.evaluate --ckpt logs/training/<run>/model_3000.pt --device npu:0
-python -m q1_ascend.tools.evaluate --ckpt logs/training/<run>/model_3000.pt \
+q1-ascend-eval --ckpt logs/training/<run>/model_3000.pt --device npu:0
+q1-ascend-eval --ckpt logs/training/<run>/model_3000.pt \
     --backend mjlab --sim-device cpu --motion "$Q1_MOTION" --device npu:0
-python -m q1_ascend.tools.evaluate --ckpt logs/training/<run>/model_3000.pt \
+q1-ascend-eval --ckpt logs/training/<run>/model_3000.pt \
     --device npu:0 --graph-mode torchair
 python -m q1_ascend.sim2sim --checkpoint logs/training/<run>/model_3000.pt --device npu:0
 python -m q1_ascend.sim2sim --checkpoint logs/training/<run>/model_3000.pt \
@@ -75,15 +91,16 @@ python -m q1_ascend.sim2sim --checkpoint logs/training/<run>/model_3000.pt \
 python -m q1_ascend.sim2sim --checkpoint logs/training/<run>/model_3000.pt \
     --device cpu --export-onnx logs/training/<run>/policy.onnx
 
-# 3) 官方 Warp CPU 物理 + NPU 策略（保留官方奖励/终止/域随机化）
-python scripts/train.py --backend mjlab --sim-device cpu --device npu:0 \
+# 3) 官方 Warp CPU 物理 + NPU 策略
+q1-ascend-train --backend mjlab --sim-device cpu --device npu:0 \
     --motion-file "$Q1_MOTION" --num-envs 64 --iterations 100
 
 # 4) 官方 Warp CUDA 物理 + CUDA 策略（需要 NVIDIA GPU）
-python scripts/train.py --backend mjlab --sim-device cuda:0 --device cuda:0 \
+q1-ascend-train --backend mjlab --sim-device cuda:0 --device cuda:0 \
     --motion-file "$Q1_MOTION" --num-envs 4096 --iterations 30001
 
-# 5) 一键端到端冒烟
+# 5) 物理算子与端到端冒烟
+q1-ascend-physics-bench --output reports/physics_benchmark.json
 Q1_ASCEND_HOME="$PWD" Q1_SMOKE_RUN_DIR="$PWD/../runs/smoke" bash scripts/smoke.sh
 ```
 
@@ -154,7 +171,7 @@ python -m q1_ascend.doctor --require-npu
 - 输入 `rewards/dones/values/last_value`，输出 `advantages/returns`。
 - Torch 参考实现保留为 CPU/回退路径。
 - 本机 2×910B 实测：24×2304 规模最大误差约 `1.9e-6`，相对 Torch 约 `11.3×`。
-- reward kernel 仍为实验模块；是否启用由 profiling 与批量规模决定。
+- reward kernel 已合并到 `kernels/native_ops.py`，不再保留重复实验实现。
 
 `kernels/native_ops.py` 将 native 环境的参考帧重锚定、9 项奖励和 119 维观测融合为单次 NPU kernel：
 
@@ -180,15 +197,19 @@ python -m q1_ascend.tools.accuracy_suite \
 
 | 文档 | 内容 |
 |---|---|
-| `docs/ADAPTATION_PLAN.md` | 分层适配方案与工程量 |
-| `docs/VERSION_MATRIX.md` | 实测版本组合与依赖约束 |
-| `docs/PARITY_REPORT.md` | 与官方实现的对标方法与结果 |
-| `docs/TRAINING_RESULTS.md` | 训练配置、结果与评估指标 |
-| `docs/NPU_KERNELS.md` | 仿真侧 Triton 算子实验与基准 |
+| `../docs/ascend_ADAPTATION_PLAN.md` | 分层适配方案与工程量 |
+| `../docs/ascend_CONTRIBUTION_PLAN.md` | 上游贡献边界与计划 |
+| `../docs/ascend_NPU_KERNELS.md` | 生产 Triton 算子与基准 |
+| `../docs/MULTI_REPO_ADAPTATION.md` | 多仓库训练/推理/微调适配矩阵 |
 | `../reports/ascend_END_TO_END_2026-12-23.md` | 910B 端到端优化、精度对标与冒烟结果 |
 | `../reports/ACCURACY_MATRIX_2026-12-24.md` | 逐项精度对齐矩阵与 Warp CPU/native 动态边界 |
-| `../docs/MULTI_REPO_ADAPTATION.md` | 多仓库训练/推理/微调适配矩阵 |
-| `../reports/AUDIT_2026-12-24.md` | 全链路审计、CPU-only 边界与通用 NPU 优化 |
+| `../docs/UPSTREAM_CONTRIBUTION.md` | 上游通用能力边界与 PR 计划 |
+| `../reports/MUJOCO_HOTSPOT_AUDIT.md` | 全链路热点与 CPU/NPU 边界 |
+| `../reports/PHYSICS_PROTOTYPE_2026-12-24.md` | FK/Integration 真实 NPU 原型 |
+| `../reports/POST_MODE_AB_2026-12-24.md` | 集中 NPU 后处理 A/B |
+| `../reports/CPP_OPENMP_ROLLOUT_2026-12-24.md` | C++/OpenMP 物理循环原型 |
+| `../reports/GPU_PRECISION_COLLECTION_PLAN.md` | GPU 精度日志采集方案 |
+| `../reports/AUDIT_2026-12-24.md` | 全链路审计与通用 NPU 优化 |
 
 ## 上游与致谢
 

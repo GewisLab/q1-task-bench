@@ -4,13 +4,12 @@ set -euo pipefail
 
 export PYTHONUNBUFFERED=1
 PYTHON_BIN="${PYTHON_BIN:-python}"
-ASCEND_HOME="${Q1_ASCEND_HOME:-/opt/q1/q1-task-bench/ascend}"
-RUN_DIR="${Q1_SMOKE_RUN_DIR:-/opt/q1/logs/smoke/$(date +%Y-%m-%d_%H-%M-%S)}"
+RUN_DIR="${Q1_SMOKE_RUN_DIR:-${PWD}/runs/smoke/$(date +%Y-%m-%d_%H-%M-%S)}"
 mkdir -p "${RUN_DIR}"
 
 "${PYTHON_BIN}" -m q1_ascend.doctor --require-npu --output "${RUN_DIR}/doctor.json"
 
-"${PYTHON_BIN}" "${ASCEND_HOME}/scripts/train.py" \
+"${PYTHON_BIN}" -m q1_ascend.training.cli \
   --device npu:0 --num-envs 32 --workers 2 --iterations 1 --steps-per-env 2 \
   --save-every 1 --gae-backend triton --start-mode start --no-obs-noise \
   --act-delay-max 0 --logdir "${RUN_DIR}/train"

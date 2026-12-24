@@ -56,7 +56,7 @@ def _pick_device(preferred: str | None = None) -> str:
 @dataclass
 class PPOConfig:
     num_envs: int = 1024
-    num_workers: int = 32
+    num_workers: int | str = 32
     steps_per_env: int = 24          # rsl_rl num_steps_per_env
     max_iterations: int = 300
     epochs: int = 5
@@ -96,6 +96,8 @@ class PPOConfig:
     motion_file: str | None = None
     profile_rollout: bool = False
     post_devices: list[str] | None = None
+    post_mode: str = "worker"
+    recalibrate_workers: bool = False
 
 
 class EmpiricalNormalizer:
@@ -313,13 +315,62 @@ def train_ppo(cfg: PPOConfig):
         except (ImportError, OSError, RuntimeError):
             writer = None
 
+    if cfg.num_workers == "auto":
+        if cfg.backend != "native":
+            raise ValueError("--workers auto 仅支持 native backend")
+        if distributed:
+            raise ValueError("分布式训练不支持 --workers auto，请显式指定每卡 worker 数")
+        from ..envs.worker_calibration import calibrate_workers
+
+        calibration = calibrate_workers(
+            num_envs=cfg.num_envs,
+            seed=cfg.seed,
+            start_mode=cfg.start_mode,
+            obs_noise=cfg.obs_noise,
+            act_delay_max=cfg.act_delay_max,
+            motion_file=cfg.motion_file,
+            motion_library=cfg.motion_library,
+            cache_dir=Path(cfg.logdir) / "worker_calibration",
+            reuse=not cfg.recalibrate_workers,
+        )
+        workers = int(calibration["best_workers"])
+        if is_main:
+            print(
+                f"[worker-calibration] quota={calibration['cpu_quota']} "
+                f"best={workers} sps={calibration['best_env_steps_per_s']:.1f} "
+                f"cache_hit={calibration['cache_hit']}",
+                flush=True,
+            )
+    else:
+        workers = int(cfg.num_workers)
+        if workers < 1:
+            raise ValueError("num_workers 必须 >= 1 或为 auto")
+
     rank_post_devices = cfg.post_devices
+    if (
+        not distributed
+        and cfg.post_mode == "worker"
+        and cfg.post_devices is not None
+        and len(cfg.post_devices) == 1
+        and workers > 1
+    ):
+        print(
+            "[post-mode] 单 NPU + 多 worker 自动切换为 main 批量后处理，"
+            "避免每个 worker 创建 NPU context",
+            flush=True,
+        )
+        cfg.post_mode = "main"
     if distributed and cfg.post_devices is not None:
         if len(cfg.post_devices) != world_size:
             raise ValueError("多卡时 post_devices 数量必须等于 WORLD_SIZE")
-        if cfg.num_workers != 1:
-            raise ValueError("多卡 NPU 后处理当前要求每卡 num_workers=1")
+        if cfg.post_mode == "worker" and workers != 1:
+            raise ValueError("多卡 worker NPU 后处理当前要求每卡 num_workers=1")
         rank_post_devices = [cfg.post_devices[local_rank]]
+
+    if is_main:
+        (run_dir / "args.yaml").write_text(
+            json.dumps(asdict(cfg), indent=2, ensure_ascii=False)
+        )
 
     start_it = 0
     best_ep_ret = float("-inf")
@@ -341,7 +392,7 @@ def train_ppo(cfg: PPOConfig):
     elif cfg.backend == "native":
         env = MultiProcessVecEnv(
             cfg.num_envs,
-            cfg.num_workers,
+            workers,
             seed=cfg.seed + rank,
             obs_noise=cfg.obs_noise,
             act_delay_max=cfg.act_delay_max,
@@ -349,6 +400,7 @@ def train_ppo(cfg: PPOConfig):
             motion_library=cfg.motion_library,
             motion_file=cfg.motion_file,
             post_devices=rank_post_devices,
+            post_mode=cfg.post_mode,
         )
     else:
         raise ValueError(f"未知 backend: {cfg.backend}")
@@ -413,7 +465,7 @@ def train_ppo(cfg: PPOConfig):
     finished_ret, finished_len = [], []
 
     print(f"[INFO] device={device} obs_dim={obs_dim} act_dim={act_dim} "
-          f"envs={N} workers={cfg.num_workers} steps={T} run={run_dir}", flush=True)
+          f"envs={N} workers={workers} steps={T} run={run_dir}", flush=True)
 
     gstep = 0
     t_start = time.time()

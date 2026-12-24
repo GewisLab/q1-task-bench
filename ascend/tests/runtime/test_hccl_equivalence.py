@@ -13,6 +13,8 @@ except ImportError:
 from q1_ascend.contracts import ACT_DIM, OBS_DIM
 from q1_ascend.training.ppo import ActorCritic, PPOConfig, ppo_loss
 
+pytestmark = pytest.mark.npu
+
 
 def _batch(seed: int, device: str):
     generator = torch.Generator().manual_seed(seed)

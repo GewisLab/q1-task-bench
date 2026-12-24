@@ -46,6 +46,7 @@ def test_gae_torch_reference():
         torch.testing.assert_close(a, b, rtol=0, atol=0)
 
 
+@pytest.mark.npu
 def test_gae_triton_matches_torch_on_npu():
     if not HAS_TRITON:
         pytest.skip("Triton Ascend unavailable")

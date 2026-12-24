@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html
+import math
 from pathlib import Path
 
 W, H = 900, 380
@@ -21,7 +22,7 @@ def load(csv_path: Path, metric: str):
                 v = float(row[metric])
             except (KeyError, ValueError, TypeError):
                 continue
-            if v != v:  # NaN
+            if math.isnan(v):
                 continue
             xs.append(float(row["iter"]))
             ys.append(v)
@@ -76,8 +77,10 @@ def main():
     title = args.title or f"{csv_path.parent.name} — {args.metric}"
 
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
-        f'viewBox="0 0 {W} {H}" font-family="system-ui, sans-serif">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
+            f'viewBox="0 0 {W} {H}" font-family="system-ui, sans-serif">'
+        ),
         f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
         f'<text x="{PAD_L}" y="20" font-size="14" fill="#111">{html.escape(title)}</text>',
     ]

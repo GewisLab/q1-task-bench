@@ -28,6 +28,7 @@ def test_310p_cannot_be_overridden(monkeypatch):
     assert classify_npu("Ascend310P_Pro") == NPUFamily.ASCEND_310P
 
 
+@pytest.mark.npu
 def test_detect_current_npu_capabilities():
     npu = getattr(torch, "npu", None)
     if npu is None or not npu.is_available():

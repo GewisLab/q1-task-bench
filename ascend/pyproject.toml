@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "q1-ascend"
 version = "0.1.0"
-description = "Q1 humanoid motion-tracking training on Ascend NPU (CPU physics + NPU policy)"
+description = "Q1 heterogeneous training, evaluation, and physics operators for Ascend NPU"
 requires-python = ">=3.10"
 dependencies = ["numpy>=2.2,<2.3", "mujoco>=3.7,<3.10", "torch==2.7.1"]
 
@@ -13,6 +13,16 @@ dependencies = ["numpy>=2.2,<2.3", "mujoco>=3.7,<3.10", "torch==2.7.1"]
 npu = ["torch-npu==2.7.1.post10", "triton-ascend==3.6.0.post3"]
 triton = ["triton-ascend==3.6.0.post3"]
 test = ["pytest>=8", "onnxruntime==1.20.1"]
+
+[project.scripts]
+q1-ascend-train = "q1_ascend.training.cli:main"
+q1-ascend-eval = "q1_ascend.tools.evaluate:main"
+q1-ascend-bench = "q1_ascend.benchmark:main"
+q1-ascend-doctor = "q1_ascend.doctor:main"
+q1-ascend-physics-bench = "q1_ascend.tools.physics_benchmark:main"
+
+[tool.setuptools.package-data]
+"q1_ascend.physics" = ["cpp/*.cpp"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

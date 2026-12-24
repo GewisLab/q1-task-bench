@@ -5,6 +5,8 @@ import pytest
 from q1_ascend.envs.tracking_env import OBS_DIM
 from q1_ascend.envs.vec_env import MultiProcessVecEnv
 
+pytestmark = pytest.mark.integration
+
 
 def test_vec_env_smoke():
     num_envs, num_workers = 16, 4

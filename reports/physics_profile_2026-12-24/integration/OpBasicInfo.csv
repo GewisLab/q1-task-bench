@@ -1,0 +1,2 @@
+Op Name,Op Type,Task Duration(us),Block Dim,Mix Block Dim,Device Id,Pid,Current Freq,Rated Freq,
+_explicit_integrate_kernel,vector,16.140324,48,NA,0,353037,1800,1800,
