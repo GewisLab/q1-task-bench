@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "report_type": "q1_tracking_gpu_precision_remote",
+  "report_date": "2026-12-24",
+  "generated_at_utc": "2026-12-24T01:42:50Z",
+  "overall_status": "BLOCKED",
+  "summary": "Remote SSH TCP port 27308 was unreachable. No remote command executed, so no GPU precision or performance data was collected. No data was fabricated.",
+  "remote": {
+    "ssh_endpoint": "root@connect.bjb1.seetacloud.com:27308",
+    "resolved_ipv4": "106.120.183.117",
+    "requested_workdir": "/workspace/gpu-precision-2026-12-24",
+    "requested_logs_dir": "/workspace/gpu-precision-2026-12-24/logs",
+    "requested_reports_dir": "/workspace/gpu-precision-2026-12-24/reports",
+    "remote_workdir_created": false,
+    "remote_command_executed": false
+  },
+  "connectivity": {
+    "dns_resolution": "PASS",
+    "ssh_tcp_27308": "FAIL",
+    "ssh_authentication": "NOT_ATTEMPTED",
+    "ssh_error": "ssh: connect to host connect.bjb1.seetacloud.com port 27308: Connection timed out",
+    "tcp_retry_count": 6,
+    "tcp_connect_timeout_seconds": [15, 15, 15, 8, 45, 3],
+    "https_443_reachability": "PASS",
+    "https_443_response": "nginx/1.18.0 (Ubuntu), HTTP 404, AutoDL port FAQ link",
+    "http_80_reachability": "PASS",
+    "http_80_response": "301 redirect to HTTPS",
+    "ssh_port_22_reachability": "FAIL",
+    "outbound_control": {
+      "github.com:443": "PASS",
+      "atomgit.com:443": "PASS"
+    },
+    "local_sshpass_installed": true,
+    "credentials_logged": false
+  },
+  "environment": {
+    "gpu_model": null,
+    "gpu_driver_version": null,
+    "cuda_version": null,
+    "python_version": null,
+    "torch_version": null,
+    "mujoco_version": null,
+    "warp_lang_version": null,
+    "mujoco_warp_version": null
+  },
+  "checklist": [
+    {
+      "item": "Remote nvidia-smi, uname, Python, CUDA checks",
+      "status": "FAIL",
+      "reason": "BLOCKED: SSH TCP connection timed out before authentication."
+    },
+    {
+      "item": "Create remote workdir and clone/update three repositories",
+      "status": "FAIL",
+      "reason": "BLOCKED: no remote shell available."
+    },
+    {
+      "item": "Create Python 3.11/3.12 venv and install GPU stack",
+      "status": "FAIL",
+      "reason": "BLOCKED: no remote shell available."
+    },
+    {
+      "item": "Collect model dimensions, actuator parameters, reset state, and 119-D observation blocks",
+      "status": "FAIL",
+      "reason": "BLOCKED: environment and repositories unavailable."
+    },
+    {
+      "item": "Collect 20 zero-action and 20 seeded nonzero-action dynamics, rewards, done/timeout",
+      "status": "FAIL",
+      "reason": "BLOCKED: environment and repositories unavailable."
+    },
+    {
+      "item": "Load or train checkpoint and benchmark policy batch=1/batch=64",
+      "status": "FAIL",
+      "reason": "BLOCKED: environment, checkpoint, and repositories unavailable."
+    },
+    {
+      "item": "ONNX export and CPU ORT parity",
+      "status": "FAIL",
+      "reason": "BLOCKED: environment and policy unavailable."
+    },
+    {
+      "item": "GPU training throughput and inference latency",
+      "status": "FAIL",
+      "reason": "BLOCKED: GPU environment unavailable."
+    },
+    {
+      "item": "Write remote logs and reports",
+      "status": "FAIL",
+      "reason": "BLOCKED: remote workdir could not be created."
+    },
+    {
+      "item": "Transfer remote reports to local report directory",
+      "status": "FAIL",
+      "reason": "BLOCKED: no remote reports were produced. This local blocker report was created instead."
+    }
+  ],
+  "precision_metrics": {
+    "max_absolute_error": null,
+    "max_relative_error": null,
+    "per_item_errors": null,
+    "note": "Not measured because no remote code or GPU environment was reachable."
+  },
+  "performance_metrics": {
+    "training_env_steps_per_sec": null,
+    "training_physics_steps_per_sec": null,
+    "policy_batch_1_ms": null,
+    "policy_batch_64_ms": null,
+    "policy_batch_64_samples_per_sec": null,
+    "onnx_cpu_batch_1_ms": null,
+    "onnx_cpu_batch_64_ms": null,
+    "note": "Not measured."
+  },
+  "blockers": [
+    "The supplied SSH endpoint connect.bjb1.seetacloud.com:27308 times out at TCP connect; authentication is never reached.",
+    "The same host serves nginx on TCP 443 but returns HTTP 404 at /; no usable alternate SSH endpoint was provided.",
+    "No remote filesystem, GPU, repositories, or runtime could be accessed."
+  ],
+  "recommended_actions": [
+    "Confirm the GPU instance is running and not stopped/suspended in the SeetaCloud/AutoDL console.",
+    "Re-copy the SSH address and port from the console's custom-service/SSH page and verify TCP 27308 is enabled in the security configuration.",
+    "Check whether enterprise certification or port opening is required for this account.",
+    "Retry after the endpoint is reachable; do not treat this report as a GPU baseline."
+  ],
+  "local_changes": {
+    "source_modified": false,
+    "only_report_files_added": true,
+    "report_directory": "/workspace/q1/repos/q1-task-bench/reports/gpu_precision_remote_2026-12-24"
+  }
+}

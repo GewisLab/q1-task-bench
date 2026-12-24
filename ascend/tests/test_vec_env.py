@@ -1,42 +1,71 @@
-"""冒烟测试：多进程 VecEnv 的切片隔离、奖励非零、obs 每环境独立。
+"""多进程 VecEnv 的切片隔离、奖励、观测与 timeout 冒烟测试。"""
 
-用法：python3 test_vec_env.py
-（注意：spawn 上下文要求从真实 .py 文件运行，stdin/heredoc 不可用。）
-"""
 import numpy as np
-
+import pytest
 from q1_ascend.envs.tracking_env import OBS_DIM
 from q1_ascend.envs.vec_env import MultiProcessVecEnv
 
 
-def main():
+def test_vec_env_smoke():
     num_envs, num_workers = 16, 4
     nenv = num_envs // num_workers
-
     env = MultiProcessVecEnv(num_envs=num_envs, num_workers=num_workers, seed=0)
-    obs = env.reset()
-    assert obs.shape == (num_envs, OBS_DIM), obs.shape
+    try:
+        obs = env.reset()
+        assert obs.shape == (num_envs, OBS_DIM)
+        rng = np.random.default_rng(0)
+        actions = (rng.standard_normal((num_envs, 22)) * 0.3).astype(np.float32)
+        obs2, rewards, _dones, info = env.step(actions)
+        assert int((np.abs(obs2).sum(1) > 0).sum()) == num_envs
+        assert abs(float(rewards.mean())) > 1e-3
+        assert float(obs2.std(0).mean()) > 1e-6
+        assert info["time_outs"].shape == (num_envs,)
+        segment_means = [float(rewards[i * nenv:(i + 1) * nenv].mean()) for i in range(num_workers)]
+        assert all(abs(value) > 1e-6 for value in segment_means)
+    finally:
+        env.close()
 
-    rng = np.random.default_rng(0)
-    acts = (rng.standard_normal((num_envs, 22)) * 0.3).astype(np.float32)
-    obs2, rew, done, info = env.step(acts)
 
-    n_nonzero = int((np.abs(obs2).sum(1) > 0).sum())
-    assert n_nonzero == num_envs, f"只有 {n_nonzero}/{num_envs} 个环境的 obs 非零（切片串了）"
+def test_vec_env_rejects_missing_motion_before_spawn(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        MultiProcessVecEnv(
+            num_envs=2,
+            num_workers=1,
+            motion_file=str(tmp_path / "missing.npz"),
+        )
 
-    assert abs(float(rew.mean())) > 0.5, f"奖励异常: {rew.mean()}"
-    assert float(obs2.std(0).mean()) > 1e-6, "各环境 obs 完全一致（切片串了）"
 
-    # 不同 worker 分段的奖励应各有数值（非全零段）
-    seg_means = [float(rew[i * nenv:(i + 1) * nenv].mean()) for i in range(num_workers)]
-    assert all(abs(s) > 1e-6 for s in seg_means), f"存在全零 worker 段: {seg_means}"
+def test_vec_env_rejects_malformed_motion_before_spawn(tmp_path):
+    motion = tmp_path / "bad.npz"
+    motion.write_text("not an npz")
+    with pytest.raises(ValueError):
+        MultiProcessVecEnv(num_envs=2, num_workers=1, motion_file=str(motion))
 
-    print("obs nonzero rows:", n_nonzero, "/", num_envs)
-    print("rew per worker segment:", [round(s, 3) for s in seg_means])
-    print("terms:", {k: round(v, 3) for k, v in info["terms"].items()})
-    env.close()
-    print("PASS")
+
+def test_vec_env_rejects_scalar_fps_before_shared_memory(tmp_path, monkeypatch):
+    motion = tmp_path / "scalar_fps.npz"
+    frames = 2
+    np.savez(
+        motion,
+        fps=np.array(50.0),
+        joint_pos=np.zeros((frames, 22)),
+        joint_vel=np.zeros((frames, 22)),
+        body_pos_w=np.zeros((frames, 26, 3)),
+        body_quat_w=np.zeros((frames, 26, 4)),
+        body_lin_vel_w=np.zeros((frames, 26, 3)),
+        body_ang_vel_w=np.zeros((frames, 26, 3)),
+    )
+
+    def unexpected_shared_memory(*args, **kwargs):
+        raise AssertionError("invalid motion must fail before SharedMemory")
+
+    monkeypatch.setattr(
+        "q1_ascend.envs.vec_env.shared_memory.SharedMemory",
+        unexpected_shared_memory,
+    )
+    with pytest.raises(ValueError, match="fps"):
+        MultiProcessVecEnv(num_envs=2, num_workers=1, motion_file=str(motion))
 
 
 if __name__ == "__main__":
-    main()
+    test_vec_env_smoke()

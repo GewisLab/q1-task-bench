@@ -1,0 +1,100 @@
+name: CI - q1-ascend
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  cpu-test:
+    name: CPU 契约、运行时与 VecEnv 测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装测试依赖
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r ascend/requirements-native.txt pytest onnxruntime
+
+      - name: 同步官方 Q1 资产
+        run: |
+          set -euo pipefail
+          test -d ../primebot_rl_mjlab/.git || \
+            git clone --depth 1 https://atomgit.com/PrimebotTech/primebot_rl_mjlab.git ../primebot_rl_mjlab
+
+      - name: 运行 pytest
+        env:
+          PYTHONPATH: ${{ github.workspace }}/ascend/src
+          Q1_XML: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
+          Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
+        run: |
+          set -euo pipefail
+          python -m pytest -q ascend/tests
+
+  npu-smoke:
+    name: Ascend 910B 端到端冒烟
+    runs-on: [self-hosted, npu]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 NPU 与 Triton 依赖
+        run: |
+          set -euo pipefail
+          python -m pip install -r ascend/requirements-native.txt
+          python -m pip install torch-npu==2.7.1.post10 triton-ascend==3.6.0.post3
+          python -m pip install --no-deps -e ascend
+
+      - name: 同步官方 Q1 资产
+        run: |
+          set -euo pipefail
+          test -d ../primebot_rl_mjlab/.git || \
+            git clone --depth 1 https://atomgit.com/PrimebotTech/primebot_rl_mjlab.git ../primebot_rl_mjlab
+
+      - name: 运行 NPU 算子与环境测试
+        env:
+          PYTHONPATH: ${{ github.workspace }}/ascend/src
+          Q1_XML: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
+          Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
+        run: |
+          set -euo pipefail
+          python -m pytest -q ascend/tests
+
+      - name: 运行统一精度套件
+        env:
+          PYTHONPATH: ${{ github.workspace }}/ascend/src:${{ github.workspace }}/../primebot_rl_mjlab:${{ github.workspace }}/../mjlab/src
+          Q1_XML: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
+          Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
+        run: |
+          set -euo pipefail
+          python -m q1_ascend.tools.accuracy_suite --device npu:0 \
+            --motion "$Q1_MOTION" --skip-official --output reports/accuracy_suite_ci.json
+
+      - name: 运行 NPU 端到端冒烟
+        env:
+          PYTHONPATH: ${{ github.workspace }}/ascend/src
+          Q1_XML: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml
+          Q1_MOTION: ${{ github.workspace }}/../primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz
+          Q1_ASCEND_HOME: ${{ github.workspace }}/ascend
+          Q1_SMOKE_RUN_DIR: ${{ github.workspace }}/../runs/ci
+          PRIMEBOT_DEVICE: npu:0
+        run: |
+          set -euo pipefail
+          bash ascend/scripts/smoke.sh

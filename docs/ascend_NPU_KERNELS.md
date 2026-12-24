@@ -62,6 +62,25 @@ max_abs_err = 1.5e-06
 当前默认不启用，训练走 CPU 奖励计算；算子保留在包内并通过
 `python -m q1_ascend.kernels.reward_ops` 可复现基准。
 
+## PPO GAE 融合 kernel（2026-12-23）
+
+实现：`ascend/src/q1_ascend/kernels/ppo_ops.py`
+
+- 一个 Triton program 处理一个环境，静态展开 `T=24` 的 GAE 反向递推。
+- 输出 `advantages` 与 `returns`，避免 Torch 循环中的 24 次 kernel dispatch。
+- 保留 `gae_torch()` 作为官方语义参考与 CPU 回退。
+- 本机 Ascend 910B、`T=24, N=2304` 实测：
+
+| 指标 | 结果 |
+|---|---:|
+| max advantage abs error | `1.91e-6` |
+| max return abs error | `1.91e-6` |
+| Torch | `4.28 ms` |
+| Triton | `0.38 ms` |
+| speedup | `11.35×` |
+
+训练入口通过 `--gae-backend auto|torch|triton` 控制；非 NPU 或 Triton 不可用时自动回退 Torch。
+
 ## 复现
 
 ```bash

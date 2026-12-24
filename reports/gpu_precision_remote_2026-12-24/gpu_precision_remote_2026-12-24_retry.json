@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "report_type": "q1_tracking_gpu_precision_remote_retry",
+  "report_date": "2026-12-24",
+  "generated_at_utc": "2026-12-24T02:12:36Z",
+  "overall_status": "BLOCKED",
+  "remote_command_executed": false,
+  "data_fabricated": false,
+  "raw_log": "/workspace/q1/repos/q1-task-bench/reports/gpu_precision_remote_2026-12-24/connectivity_retry_2026-12-24.log",
+  "endpoint": {
+    "host": "connect.bjb1.seetacloud.com",
+    "port": 27308,
+    "resolved_ipv4": ["106.120.183.117"]
+  },
+  "connectivity": {
+    "dns": "PASS",
+    "dns_seconds": 0.07,
+    "tcp_27308": "FAIL",
+    "tcp_27308_error": "TimeoutError timed out seconds 8.01",
+    "tcp_22": "FAIL",
+    "tcp_22_error": "TimeoutError timed out seconds 5.03",
+    "tcp_443": "PASS",
+    "tcp_443_seconds": 0.04,
+    "ssh_exit_code": 255,
+    "ssh_error": "ssh: connect to host connect.bjb1.seetacloud.com port 27308: Connection timed out",
+    "failure_phase": "TCP connect before SSH banner/authentication",
+    "security_group_state": "UNKNOWN: not inspectable from local client"
+  },
+  "commands_executed": [
+    "Python socket.getaddrinfo(connect.bjb1.seetacloud.com, 27308) and socket.connect with 8-second timeout",
+    "Python socket.connect to connect.bjb1.seetacloud.com ports 22, 443, 27308 with 5-second timeout",
+    "sshpass -e ssh -p 27308 -o ConnectTimeout=10 -o ConnectionAttempts=1 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR <user>@connect.bjb1.seetacloud.com '<remote environment probe>'"
+  ],
+  "environment": {
+    "instance_running": null,
+    "gpu_model": null,
+    "driver_version": null,
+    "cuda_version": null,
+    "python_version": null,
+    "torch_version": null,
+    "conda": null,
+    "venv": null,
+    "repository_paths": null
+  },
+  "local_scripts_located": [
+    "/workspace/q1/repos/q1-task-bench/ascend/src/q1_ascend/tools/accuracy_suite.py",
+    "/workspace/q1/repos/q1-task-bench/ascend/src/q1_ascend/tools/parity.py",
+    "/workspace/q1/repos/q1-task-bench/ascend/src/q1_ascend/tools/parity_update.py"
+  ],
+  "scripts_transferred": false,
+  "precision_items": [
+    {"item": "Official mjlab/Warp CUDA vs CPU/native per-step dynamics", "status": "NOT_MEASURED"},
+    {"item": "Reward terms, total reward, done/timeout parity", "status": "NOT_MEASURED"},
+    {"item": "Policy CPU vs GPU forward", "status": "NOT_MEASURED"},
+    {"item": "PPO loss and gradient parity", "status": "NOT_MEASURED"},
+    {"item": "ONNX GPU parity", "status": "NOT_MEASURED"},
+    {"item": "Training throughput and policy latency", "status": "NOT_MEASURED"}
+  ],
+  "metrics": {
+    "max_absolute_error": null,
+    "max_relative_error": null,
+    "policy_batch_1_ms": null,
+    "policy_batch_64_ms": null,
+    "training_env_steps_per_sec": null,
+    "onnx_gpu_latency_ms": null
+  },
+  "blockers": [
+    "connect.bjb1.seetacloud.com:27308 times out at TCP connect; SSH authentication is never reached.",
+    "No remote shell is available, so instance state, GPU/CUDA, repositories, environments, checkpoints, and precision cannot be inspected or measured.",
+    "TCP 443 is reachable but is not an SSH service and provides no verified alternative administration endpoint."
+  ],
+  "required_actions": [
+    "In the SeetaCloud console, confirm the paid GPU instance is running rather than stopped or suspended.",
+    "Re-copy the current SSH endpoint and verify the instance SSH service and security-group ingress rule allow TCP 27308 from this client.",
+    "Retry only after TCP 27308 accepts a connection; then inspect the environment and choose the minimal script transfer."
+  ]
+}
