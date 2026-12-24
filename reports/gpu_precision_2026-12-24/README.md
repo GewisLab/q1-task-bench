@@ -73,10 +73,10 @@ Env 性能（每次 24 步，warmup 5、正式 10 次）：
 
 | envs | 中位墙钟 | env-steps/s |
 |---:|---:|---:|
-| 64 | 460.2 ms | 52.15 |
-| 256 | 451.8 ms | 53.12 |
-| 1024 | 543.4 ms | 44.17 |
-| 4096 | 1083.2 ms | 22.16 |
+| 64 | 460.2 ms | 3337.9 |
+| 256 | 451.8 ms | 13599.5 |
+| 1024 | 543.4 ms | 45226.7 |
+| 4096 | 1083.2 ms | 90754.4 |
 
 完整 PPO：2304 env × 24 steps，1 iteration，墙钟 **14.25s**，return code 0。
 
@@ -86,6 +86,7 @@ Env 性能（每次 24 步，warmup 5、正式 10 次）：
 2. **native `nefc/solver_niter` 维度不一致**：native 多出尾维，导致 manifest 中对应比较为 `shape mismatch / max_abs=null`。应分别取 `[n]` 与 `solver_niter[0]`。
 3. **动态 `done/timeout` 不可直接比较**：原官方确定性配置关闭了 terminations，而 native 仍开启，因此官方 done 恒为 false，native 存在 true。后续运行已去掉官方 `cfg.terminations = {}`。
 4. 上述问题**不影响**已独立重算的 qpos/qvel/qacc、observation、reward、policy、ONNX 和性能数值；但 contact/constraint/done 相关结论不可使用当前提交的原始结果。
+5. **GPU env 吞吐公式已修正**：原 `env_steps_per_s` 漏乘 `num_envs`，本报告与 manifest 已根据原始 `median_ms` 修正；脚本后续运行使用正确公式。
 
 采集脚本已修正，现有 NPZ 保留为原始证据，不伪造或回填 contact 数据。
 

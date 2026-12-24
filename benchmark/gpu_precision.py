@@ -579,7 +579,7 @@ def run_perf(repo: Path, motion: str, checkpoint: str, out: Path) -> dict:
             env.reset()
             action = torch.zeros(num_envs, 22, device="cuda")
             timing = timed_cuda(lambda env=env, action=action: [env.step(action) for _ in range(24)], 5, 10)
-            timing["env_steps_per_s"] = 24 * 1000 / timing["median_ms"]
+            timing["env_steps_per_s"] = num_envs * 24 * 1000 / timing["median_ms"]
             timing["max_memory_mib"] = torch.cuda.max_memory_allocated() / (1024**2)
             result["env"][str(num_envs)] = timing
         finally:

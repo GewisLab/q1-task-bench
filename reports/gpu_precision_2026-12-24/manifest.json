@@ -3415,7 +3415,7 @@
           469.27447509765625,
           476.4497985839844
         ],
-        "env_steps_per_s": 52.15443118387101,
+        "env_steps_per_s": 3337.8835957677447,
         "max_memory_mib": 28.35107421875
       },
       "256": {
@@ -3433,7 +3433,7 @@
           447.3487243652344,
           449.61077880859375
         ],
-        "env_steps_per_s": 53.123190936460794,
+        "env_steps_per_s": 13599.536879733963,
         "max_memory_mib": 34.91796875
       },
       "1024": {
@@ -3451,7 +3451,7 @@
           591.0015869140625,
           542.229736328125
         ],
-        "env_steps_per_s": 44.166730034883784,
+        "env_steps_per_s": 45226.731555720995,
         "max_memory_mib": 66.330078125
       },
       "4096": {
@@ -3469,7 +3469,7 @@
           1081.3736572265625,
           1084.2122802734375
         ],
-        "env_steps_per_s": 22.156823809930586,
+        "env_steps_per_s": 90754.35032547568,
         "max_memory_mib": 192.83984375
       }
     },
@@ -3501,7 +3501,8 @@
     "issues": [
       "Warp contact_count used worldid>=0 and is invalid (constant nconmax=512).",
       "Native nefc/solver_niter have extra dimensions; comparisons are shape mismatches.",
-      "Official deterministic dynamics disabled terminations while native kept them; done/timeout comparison is invalid."
+      "Official deterministic dynamics disabled terminations while native kept them; done/timeout comparison is invalid.",
+      "GPU env_steps_per_s omitted num_envs; derived values corrected from raw median_ms."
     ],
     "raw_npz_policy": "preserved unchanged; no contact data was fabricated or backfilled"
   }
