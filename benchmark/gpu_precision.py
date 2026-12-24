@@ -201,14 +201,14 @@ def official_state(env) -> dict[str, np.ndarray]:
     }
     try:
         robot = env.scene.entities["robot"].data
-        state["robot_xpos"] = numpy(robot.body_pos_w)
-        state["robot_xquat"] = numpy(robot.body_quat_w)
+        state["robot_xpos"] = numpy(robot.body_link_pos_w)
+        state["robot_xquat"] = numpy(robot.body_link_quat_w)
     except (AttributeError, KeyError):
         pass
     try:
         contact = data.contact
-        worldid = numpy(contact.worldid).reshape(-1)
-        valid = (numpy(contact.dim).reshape(-1) > 0) & (worldid >= 0)
+        worldid = numpy(contact.struct.worldid).reshape(-1)
+        valid = (numpy(contact.struct.dim).reshape(-1) > 0) & (worldid >= 0)
         state["contact_count"] = np.bincount(
             worldid[valid], minlength=env.num_envs
         ).astype(np.int32)
@@ -216,7 +216,8 @@ def official_state(env) -> dict[str, np.ndarray]:
         order = np.argsort(worldid, kind="stable")
         worldid = worldid[order]
         for field in ("geom1", "geom2", "dist"):
-            values = numpy(getattr(contact, field)).reshape(-1)[valid][order]
+            source = contact.struct.dist if field == "dist" else contact.struct.geom[..., 0 if field == "geom1" else 1]
+            values = numpy(source).reshape(-1)[valid][order]
             padded = np.zeros((env.num_envs, slots), dtype=values.dtype)
             for env_id in range(env.num_envs):
                 selected = values[worldid == env_id][:slots]
