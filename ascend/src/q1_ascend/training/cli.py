@@ -50,6 +50,8 @@ def main() -> None:
     parser.add_argument("--profile-rollout", action="store_true")
     parser.add_argument("--post-devices", default=None)
     parser.add_argument("--post-mode", choices=("worker", "main"), default="worker")
+    parser.add_argument("--physics-backend", choices=("python", "cpp"), default="python")
+    parser.add_argument("--cpp-threads", type=int, default=8)
     parser.add_argument("--recalibrate-workers", action="store_true")
     parser.add_argument("--hidden", default="512,256,128")
     parser.add_argument("--motion-library", default=None)
@@ -82,6 +84,8 @@ def main() -> None:
         profile_rollout=args.profile_rollout,
         post_devices=args.post_devices.split(",") if args.post_devices else None,
         post_mode=args.post_mode,
+        physics_backend=args.physics_backend,
+        cpp_threads=args.cpp_threads,
         recalibrate_workers=args.recalibrate_workers,
         start_mode=args.start_mode,
         motion_library=args.motion_library,

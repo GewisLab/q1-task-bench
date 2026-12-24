@@ -48,9 +48,7 @@ def batched_fk_cpu(qpos: np.ndarray, topology: Q1Topology) -> np.ndarray:
         raise ValueError(f"qpos 必须为 (N,{Q1_NQ})，实际 {qpos.shape}")
     n = qpos.shape[0]
     poses = np.empty((n, topology.num_bodies, 7), dtype=np.float32)
-    identity = np.broadcast_to(
-        np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32), (n, 4)
-    )
+    identity = np.broadcast_to(np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32), (n, 4))
 
     for i in range(topology.num_bodies):
         parent = topology.parents[i]
@@ -65,10 +63,10 @@ def batched_fk_cpu(qpos: np.ndarray, topology: Q1Topology) -> np.ndarray:
         joint_type = topology.joint_types[i]
         address = topology.qpos_addresses[i]
         if joint_type == JOINT_FREE:
-            pos = qpos[:, address:address + 3].copy()
-            quat = _quat_normalize_np(qpos[:, address + 3:address + 7].copy())
+            pos = qpos[:, address : address + 3].copy()
+            quat = _quat_normalize_np(qpos[:, address + 3 : address + 7].copy())
         elif joint_type == JOINT_HINGE:
-            angle = qpos[:, address:address + 1]
+            angle = qpos[:, address : address + 1]
             pos = pos + _quat_apply_np(quat, topology.joint_anchors[i])
             half = angle * 0.5
             axis_quat = np.concatenate(
@@ -77,7 +75,7 @@ def batched_fk_cpu(qpos: np.ndarray, topology: Q1Topology) -> np.ndarray:
             quat = _quat_normalize_np(_quat_mul_np(quat, axis_quat))
         elif joint_type == JOINT_SLIDE:
             pos = pos + _quat_apply_np(
-                quat, topology.joint_axes[i] * qpos[:, address:address + 1]
+                quat, topology.joint_axes[i] * qpos[:, address : address + 1]
             )
         poses[:, i, :3] = pos
         poses[:, i, 3:7] = quat
@@ -132,3 +130,69 @@ def explicit_integrate_positions_cpu(
     result[:, 3:7] = _quat_normalize_np(_quat_mul_np(qpos[:, 3:7], delta))
     result[:, 7:29] += qvel[:, 6:28] * dt
     return result
+
+
+def rnea_mujoco(
+    model: Any,
+    qpos: np.ndarray,
+    qvel: np.ndarray,
+    qacc: np.ndarray,
+) -> np.ndarray:
+    """Authoritative MuJoCo RNEA result, including inertia and bias terms."""
+    import mujoco
+
+    qpos = np.asarray(qpos, dtype=np.float64)
+    qvel = np.asarray(qvel, dtype=np.float64)
+    qacc = np.asarray(qacc, dtype=np.float64)
+    if qpos.ndim != 2 or qpos.shape[1] != Q1_NQ:
+        raise ValueError(f"qpos 必须为 (N,{Q1_NQ})，实际 {qpos.shape}")
+    if qvel.shape != (qpos.shape[0], Q1_NV) or qacc.shape != qvel.shape:
+        raise ValueError("qvel/qacc 必须为 (N,nv)")
+    data = mujoco.MjData(model)
+    result = np.zeros_like(qacc)
+    for i in range(qpos.shape[0]):
+        data.qpos[:] = qpos[i]
+        data.qvel[:] = qvel[i]
+        mujoco.mj_forward(model, data)
+        data.qacc[:] = qacc[i]
+        mujoco.mj_rne(model, data, 1, result[i])
+    return result
+
+
+def mass_matrix_mujoco(model: Any, qpos: np.ndarray) -> np.ndarray:
+    """Authoritative dense mass matrix from MuJoCo CRBA."""
+    import mujoco
+
+    qpos = np.asarray(qpos, dtype=np.float64)
+    if qpos.ndim != 2 or qpos.shape[1] != Q1_NQ:
+        raise ValueError(f"qpos 必须为 (N,{Q1_NQ})，实际 {qpos.shape}")
+    data = mujoco.MjData(model)
+    result = np.zeros((qpos.shape[0], Q1_NV, Q1_NV), dtype=np.float64)
+    for i in range(qpos.shape[0]):
+        data.qpos[:] = qpos[i]
+        mujoco.mj_forward(model, data)
+        mujoco.mj_makeM(model, data)
+        mujoco.mj_fullM(model, result[i], data.qM)
+    return result
+
+
+def jacobian_mujoco(
+    model: Any,
+    body_ids: tuple[int, ...],
+    qpos: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Authoritative world-frame body-origin Jacobians."""
+    import mujoco
+
+    qpos = np.asarray(qpos, dtype=np.float64)
+    if qpos.ndim != 2 or qpos.shape[1] != Q1_NQ:
+        raise ValueError(f"qpos 必须为 (N,{Q1_NQ})，实际 {qpos.shape}")
+    data = mujoco.MjData(model)
+    jacp = np.zeros((qpos.shape[0], len(body_ids), 3, Q1_NV), dtype=np.float64)
+    jacr = np.zeros_like(jacp)
+    for i in range(qpos.shape[0]):
+        data.qpos[:] = qpos[i]
+        mujoco.mj_forward(model, data)
+        for j, body_id in enumerate(body_ids):
+            mujoco.mj_jacBody(model, data, jacp[i, j], jacr[i, j], body_id)
+    return jacp, jacr

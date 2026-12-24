@@ -51,9 +51,7 @@ if HAS_TRITON:
             bqx = tl.load(body_quat_ptr + body * 4 + 1)
             bqy = tl.load(body_quat_ptr + body * 4 + 2)
             bqz = tl.load(body_quat_ptr + body * 4 + 3)
-            qw, qx, qy, qz = quat_mul_tl(
-                pqw, pqx, pqy, pqz, bqw, bqx, bqy, bqz
-            )
+            qw, qx, qy, qz = quat_mul_tl(pqw, pqx, pqy, pqz, bqw, bqx, bqy, bqz)
             norm = tl.sqrt(qw * qw + qx * qx + qy * qy + qz * qz)
             qw, qx, qy, qz = qw / norm, qx / norm, qy / norm, qz / norm
 
@@ -82,9 +80,7 @@ if HAS_TRITON:
                 jqx = tl.load(joint_axis_ptr + body * 3) * jqs
                 jqy = tl.load(joint_axis_ptr + body * 3 + 1) * jqs
                 jqz = tl.load(joint_axis_ptr + body * 3 + 2) * jqs
-                qw, qx, qy, qz = quat_mul_tl(
-                    qw, qx, qy, qz, jqw, jqx, jqy, jqz
-                )
+                qw, qx, qy, qz = quat_mul_tl(qw, qx, qy, qz, jqw, jqx, jqy, jqz)
                 norm = tl.sqrt(qw * qw + qx * qx + qy * qy + qz * qz)
                 qw, qx, qy, qz = qw / norm, qx / norm, qy / norm, qz / norm
             elif joint_type == 3:

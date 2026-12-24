@@ -97,6 +97,8 @@ class PPOConfig:
     profile_rollout: bool = False
     post_devices: list[str] | None = None
     post_mode: str = "worker"
+    physics_backend: str = "python"
+    cpp_threads: int = 8
     recalibrate_workers: bool = False
 
 
@@ -332,6 +334,8 @@ def train_ppo(cfg: PPOConfig):
             motion_library=cfg.motion_library,
             cache_dir=Path(cfg.logdir) / "worker_calibration",
             reuse=not cfg.recalibrate_workers,
+            physics_backend=cfg.physics_backend,
+            cpp_threads=cfg.cpp_threads,
         )
         workers = int(calibration["best_workers"])
         if is_main:
@@ -401,6 +405,8 @@ def train_ppo(cfg: PPOConfig):
             motion_file=cfg.motion_file,
             post_devices=rank_post_devices,
             post_mode=cfg.post_mode,
+            physics_backend=cfg.physics_backend,
+            cpp_threads=cfg.cpp_threads,
         )
     else:
         raise ValueError(f"未知 backend: {cfg.backend}")

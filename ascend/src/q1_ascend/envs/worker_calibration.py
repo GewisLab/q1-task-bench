@@ -55,6 +55,8 @@ def _cache_key(
     motion_file: str | None,
     motion_library: str | None,
     quota: int | None,
+    physics_backend: str,
+    cpp_threads: int,
 ) -> str:
     motion = Path(motion_file) if motion_file else None
     payload = {
@@ -66,9 +68,15 @@ def _cache_key(
         "act_delay_max": act_delay_max,
         "motion_file": str(motion.resolve()) if motion and motion.exists() else None,
         "motion_size": motion.stat().st_size if motion and motion.exists() else None,
-        "motion_mtime_ns": motion.stat().st_mtime_ns if motion and motion.exists() else None,
-        "motion_library": str(Path(motion_library).resolve()) if motion_library else None,
+        "motion_mtime_ns": motion.stat().st_mtime_ns
+        if motion and motion.exists()
+        else None,
+        "motion_library": str(Path(motion_library).resolve())
+        if motion_library
+        else None,
         "cpu_quota": quota,
+        "physics_backend": physics_backend,
+        "cpp_threads": cpp_threads,
     }
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode("utf-8")
@@ -87,6 +95,8 @@ def calibrate_workers(
     reuse: bool = True,
     repeats: int = 3,
     steps: int = 5,
+    physics_backend: str = "python",
+    cpp_threads: int = 8,
 ) -> dict:
     """Benchmark real worker configurations and return the best measured one."""
     if num_envs < 1 or repeats < 1 or steps < 1:
@@ -102,8 +112,12 @@ def calibrate_workers(
         motion_file,
         motion_library,
         quota,
+        physics_backend,
+        cpp_threads,
     )
-    cache_path = Path(cache_dir) / f"worker_calibration_{key}.json" if cache_dir else None
+    cache_path = (
+        Path(cache_dir) / f"worker_calibration_{key}.json" if cache_dir else None
+    )
     if reuse and cache_path is not None and cache_path.is_file():
         cached = json.loads(cache_path.read_text())
         if cached.get("cache_key") == key and cached.get("best_workers") in candidates:
@@ -123,6 +137,8 @@ def calibrate_workers(
             start_mode=start_mode,
             motion_library=motion_library,
             motion_file=motion_file,
+            physics_backend=physics_backend,
+            cpp_threads=cpp_threads,
         )
         try:
             env.reset()
@@ -151,6 +167,8 @@ def calibrate_workers(
         "cache_key": key,
         "cache_hit": False,
         "cpu_quota": quota,
+        "physics_backend": physics_backend,
+        "cpp_threads": cpp_threads,
         "num_envs": num_envs,
         "repeats": repeats,
         "steps_per_repeat": steps,

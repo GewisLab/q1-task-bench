@@ -18,13 +18,13 @@ q1_ascend/
 ├── envs/
 │   ├── q1_model.py              ← 资产解析、模型构建、motion 校验
 │   ├── math_utils.py            ← 四元数与参考帧数学
-│   ├── tracking_env.py          ← native 环境编排
+│   ├── tracking_env.py          ← native 环境编排（Python/C++ 物理后端）
 │   ├── vec_env.py               ← 多进程 shared-memory + worker 标定
 │   └── mjlab_env.py             ← 官方 Warp CPU/CUDA adapter
 ├── runtime/                     ← checkpoint、policy、evaluation、ONNX
 ├── training/                    ← PPO 与可安装训练 CLI
 ├── kernels/                     ← 生产 Triton：native 后处理、GAE
-├── physics/                     ← FK、integration 原型与算子契约
+├── physics/                     ← FK、integration、Mass/Jacobian/RNEA、约束求解研究
 ├── benchmark.py                 ← GPU/NPU 同构报告
 ├── doctor.py                    ← NPU/CANN/资产/反向传播自检
 └── tools/                       ← evaluate / parity / benchmark CLI
@@ -68,6 +68,10 @@ q1-ascend-train --device npu:0 --num-envs 2304 --workers auto \
 # 1.1) 显式 worker 数仍然优先
 q1-ascend-train --device npu:0 --num-envs 2304 --workers 48 \
     --iterations 3000 --logdir logs/training
+
+# 1.1b) 可选 C++/OpenMP 物理后端（默认 python）
+q1-ascend-train --device npu:0 --num-envs 2304 --workers 48 \
+    --physics-backend cpp --cpp-threads 2 --iterations 3000
 
 # 1.2) 单卡 NPU 后处理（重锚定/奖励/观测融合到 Triton）
 q1-ascend-train --device npu:0 --num-envs 64 --workers 1 \
@@ -206,6 +210,9 @@ python -m q1_ascend.tools.accuracy_suite \
 | `../docs/UPSTREAM_CONTRIBUTION.md` | 上游通用能力边界与 PR 计划 |
 | `../reports/MUJOCO_HOTSPOT_AUDIT.md` | 全链路热点与 CPU/NPU 边界 |
 | `../reports/PHYSICS_PROTOTYPE_2026-12-24.md` | FK/Integration 真实 NPU 原型 |
+| `../reports/CPP_FULL_ROLLOUT_2026-12-24.md` | C++/OpenMP 完整 rollout 与端到端 A/B |
+| `../reports/NPU_DYNAMICS_2026-12-24.md` | Mass/Jacobian/RNEA 精度与负性能结果 |
+| `../reports/CONSTRAINT_SOLVER_RESEARCH_2026-12-24.md` | 独立接触约束求解研究原型 |
 | `../reports/POST_MODE_AB_2026-12-24.md` | 集中 NPU 后处理 A/B |
 | `../reports/CPP_OPENMP_ROLLOUT_2026-12-24.md` | C++/OpenMP 物理循环原型 |
 | `../reports/GPU_PRECISION_COLLECTION_PLAN.md` | GPU 精度日志采集方案 |

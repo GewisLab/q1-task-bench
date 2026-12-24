@@ -132,7 +132,8 @@ operators:
 
   - id: q1.rnea
     name: Q1RNEA
-    status: planned
+    status: implemented_prototype
+    note: FP32 torch_npu prototype; normwise error 3.87e-4; not fused and slower than MuJoCo C.
     reference:
       backend: mujoco_cpu
       function: mujoco.mj_rne
@@ -157,7 +158,8 @@ operators:
 
   - id: q1.mass_matrix
     name: Q1MassMatrix
-    status: planned
+    status: implemented_prototype
+    note: FP32 torch_npu prototype; max abs error 3.73e-5; not fused and slower than MuJoCo C.
     reference:
       backend: mujoco_cpu
       function: mujoco.mj_fullM
@@ -180,7 +182,8 @@ operators:
 
   - id: q1.jacobian
     name: Q1Jacobian
-    status: planned
+    status: implemented_prototype
+    note: FP32 torch_npu prototype; max abs error 3.33e-7; not fused and slower than MuJoCo C.
     reference:
       backend: mujoco_cpu
       function: mujoco.mj_jacBody
@@ -203,7 +206,8 @@ operators:
 
   - id: q1.contact_solver
     name: Q1ContactSolver
-    status: research
+    status: research_prototype
+    note: Normal-only projected gradient prototype; no friction, island, warmstart, or Newton parity claim.
     reference:
       backend: mujoco_cpu
       function: mujoco.mj_step constraint solver
@@ -232,3 +236,33 @@ operators:
       independent_physics_backend_label: required
       numerical_equivalence: not_assumed
       end_to_end_benchmark: required
+
+  - id: q1.rollout.cpp_openmp
+    name: Q1CppOpenMPRollout
+    status: implemented_optional
+    reference:
+      backend: native_mujoco_cpu
+      function: Q1TrackingEnv.step
+    target:
+      backend: cpp_openmp
+    input:
+      actions: [N_ENV, 22]
+      control_targets: [N_ENV, 10, 22]
+    output:
+      state: [qpos, qvel, qacc, xpos, xquat, contact_count, nefc, solver_niter, self_hits]
+    properties:
+      topology_static: true
+      shape_static: true
+      batch_independent: true
+      dynamic_contact: true
+    validation:
+      bitwise_python_parity: required
+      noise_delay_reset_parity: required
+      end_to_end_benchmark: required
+    fallback:
+      backend: python
+      silent_fallback: false
+    acceptance:
+      numerical_equivalence: required
+      end_to_end_speedup_target: 1.5
+      profiling_artifact: required

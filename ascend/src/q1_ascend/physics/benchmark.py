@@ -93,9 +93,11 @@ def run_benchmark(iterations: int = 40) -> dict:
                     )
                 return loop
 
-            integ_npu = explicit_integrate_positions_npu(
-                npu_qpos[:64], npu_qvel[:64], 0.002
-            ).cpu().numpy()
+            integ_npu = (
+                explicit_integrate_positions_npu(npu_qpos[:64], npu_qvel[:64], 0.002)
+                .cpu()
+                .numpy()
+            )
             torch.npu.synchronize()
             integ_error = float(np.abs(integ_npu - integ_expected).max())
 
@@ -127,8 +129,8 @@ def run_benchmark(iterations: int = 40) -> dict:
                     ),
                     "mujoco_loop_ms": _time_cpu(mujoco_integrate_loop, iters),
                     "npu_ms": _time_npu(
-                        lambda qpos=npu_qpos, qvel=npu_qvel: explicit_integrate_positions_npu(
-                            qpos, qvel, 0.002
+                        lambda qpos=npu_qpos, qvel=npu_qvel: (
+                            explicit_integrate_positions_npu(qpos, qvel, 0.002)
                         ),
                         iters,
                     ),

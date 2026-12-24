@@ -47,7 +47,7 @@ jobs:
       - name: 运行上游通用契约测试
         run: |
           set -euo pipefail
-          python -m pytest -q upstream/primebot_rl_mjlab/tests
+          python -m pytest -q upstream/primebot_rl_mjlab/tests upstream/mjlab/tests
 
   npu-smoke:
     name: Ascend 910B 端到端冒烟

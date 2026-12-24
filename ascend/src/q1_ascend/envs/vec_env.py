@@ -68,6 +68,8 @@ def worker_main(
     post_input_name: str | None = None,
     post_reset_obs_name: str | None = None,
     post_noise_name: str | None = None,
+    physics_backend: str = "python",
+    cpp_threads: int = 8,
 ):
     from q1_ascend.contracts import ACT_DIM as NU
     from q1_ascend.contracts import OBS_DIM
@@ -83,6 +85,8 @@ def worker_main(
         motion_library=motion_library,
         motion_file=motion_file,
         post_device=post_device,
+        physics_backend=physics_backend,
+        cpp_threads=cpp_threads,
     )
     names = [
         obs_name,
@@ -175,11 +179,17 @@ class MultiProcessVecEnv:
         motion_file: str | None = None,
         post_devices: list[str] | None = None,
         post_mode: str = "worker",
+        physics_backend: str = "python",
+        cpp_threads: int = 8,
     ):
         if num_envs < 1 or num_workers < 1 or num_envs % num_workers != 0:
             raise ValueError("num_envs 必须能被正整数 num_workers 整除")
         if post_mode not in {"worker", "main"}:
             raise ValueError("post_mode 必须为 worker 或 main")
+        if physics_backend not in {"python", "cpp"}:
+            raise ValueError("physics_backend 必须为 python 或 cpp")
+        if cpp_threads < 1:
+            raise ValueError("cpp_threads 必须 >= 1")
         from q1_ascend.contracts import ACT_DIM as NU
         from q1_ascend.contracts import OBS_DIM
         from q1_ascend.envs.q1_model import MOTION, validate_motion_file
@@ -329,6 +339,8 @@ class MultiProcessVecEnv:
                     self._shms["post_input"].name if post_mode == "main" else None,
                     self._shms["post_reset_obs"].name if post_mode == "main" else None,
                     self._shms["post_noise"].name if post_mode == "main" else None,
+                    physics_backend,
+                    cpp_threads,
                 ),
                 daemon=True,
             )

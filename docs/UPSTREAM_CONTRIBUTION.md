@@ -10,7 +10,8 @@
 1. policy/sim 设备解耦与设备优先级；
 2. 版本化 benchmark 报告、指标定义与有限值处理；
 3. 逐元素 atol/rtol parity 工具；
-4. 官方 checkpoint 的迁移/校验接口与测试。
+4. 官方 checkpoint 的迁移/校验接口与测试；
+5. mjlab backend/data-view 协议、真实 MuJoCo-C 参考后端与共同测试。
 
 ## 保留在 q1-task-bench
 
@@ -22,11 +23,11 @@
 ## 提交顺序
 
 1. 开 issue，说明问题、接口、兼容性与测试计划；
-2. 从 `upstream/primebot_rl_mjlab/` 复制通用文件到临时 fork；
+2. 从 `upstream/primebot_rl_mjlab/` 与 `upstream/mjlab/` 复制通用文件到临时 fork；
 3. 添加 CPU/CUDA 共同测试，确保不依赖 Ascend；
 4. 提交小 PR，不混入 Ascend 专属代码；
 5. 合并后再让 q1-task-bench 通过 adapter 复用上游实现。
 
 ## 当前状态
 
-通用贡献包已准备，但尚未修改上游仓库、尚未创建 issue 或 PR。GPU 精度报告到达后，先补 CUDA 共同测试与 checkpoint/ONNX 对账，再发第一个 PR。
+通用贡献包与 backend 协议已准备，但尚未修改上游仓库、尚未创建 issue 或 PR。GPU 精度采集已跑通；正式训练后的同 seed GPU/NPU 复评完成后再发第一个 PR。

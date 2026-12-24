@@ -69,8 +69,15 @@ class Q1TrackingEnv:
                  start_mode: str = "uniform", obs_noise: bool = False,
                  act_delay_max: int = 0, motion_library: str | None = None,
                  motion_file: str | None = None, auto_reset: bool = True,
-                 post_device: str | None = None):
+                 post_device: str | None = None, physics_backend: str = "python",
+                 cpp_threads: int = 8):
+        if physics_backend not in {"python", "cpp"}:
+            raise ValueError("physics_backend 必须为 python 或 cpp")
+        if cpp_threads < 1:
+            raise ValueError("cpp_threads 必须 >= 1")
         self.model = build_q1_model(XML)
+        self.physics_backend = physics_backend
+        self.cpp_threads = cpp_threads
         self.post_device = post_device
         self.motion_file = motion_file or MOTION
         self.auto_reset = bool(auto_reset)
@@ -499,6 +506,32 @@ class Q1TrackingEnv:
         for i in np.nonzero(dones)[0]:
             self._reset_one(int(i))
 
+    def _control_targets(self, actions: np.ndarray, active_ids: np.ndarray) -> np.ndarray:
+        """Build per-substep absolute actuator targets and advance delay history."""
+        targets = np.empty((len(active_ids), DECIMATION, self.nu), dtype=np.float64)
+        for row, i in enumerate(active_ids):
+            q_des = self.default_joint + actions[i] * ACTION_SCALE
+            if self.act_delay_max <= 0:
+                targets[row] = q_des
+                continue
+            lags_step = self.rng.integers(
+                0, self._act_len, size=(DECIMATION, len(self._act_group_ids))
+            )
+            if not self._act_filled[i]:
+                self._act_hist[i, :, :] = q_des
+                self._act_filled[i] = True
+            p0 = int(self._act_ptr[i])
+            length = self._act_len
+            steps = self._dec_arange
+            lags_all = lags_step[:, self._act_group]
+            rows = (p0 + steps[:, None] - lags_all) % length
+            written = ((steps[:, None] - lags_all) % length) <= steps[:, None]
+            old_values = self._act_hist[i][rows, self._nu_idx]
+            targets[row] = np.where(written, q_des, old_values)
+            self._act_hist[i, (p0 + steps) % length] = q_des
+            self._act_ptr[i] = (p0 + DECIMATION) % length
+        return targets
+
     # ---------------- step ----------------
     def step(
         self,
@@ -545,101 +578,34 @@ class Q1TrackingEnv:
         states = [None] * n
         refs = [None] * n
 
-        # ---- 热路径常量提升：36 env × 10 子步 = 360 次循环，属性查找累积可观 ----
+        # ---- 热路径常量提升 ----
         model = self.model
         mj_step = mujoco.mj_step
         contact_force = mujoco.mj_contactForce
         robot_mask = self.robot_geom_mask
         force_buf = self._force_buf
-        # 自碰撞阈值平方：免掉 np.linalg.norm 的开平方与临时数组
         force_thresh_sq = 100.0
 
-        for i in active_ids:
+        def finalize_env(i: int, self_hits: float) -> None:
             d = self.datas[i]
-            q_des = self.default_joint + actions[i] * ACTION_SCALE
-            self_hits = 0
-            delay_on = self.act_delay_max > 0
-            if delay_on:
-                # 一次性采样本控制步 10 个子步的 lag（iid，与逐子步采样同分布）
-                lags_step = self.rng.integers(0, self._act_len,
-                                              size=(DECIMATION, len(self._act_group_ids)))
-                # ---- 延迟查找整个控制步一次算完 ----
-                # 原实现每子步做两次 fancy indexing（lag 查组 + 历史 gather），
-                # 10 子步 × 36 环境 = 720 次/控制步，实测占 step 的 23%。
-                # 两个观察让它能批量化：
-                #   1. 10 次写入写的都是同一个 q_des，可以一次向量化写完
-                #   2. 指针每子步 +1，所以 10 个槽位是 (p0+0..p0+9) % L，可预计算
-                # 写入全部提前不改变语义：子步 k 读 (p0+k-lag)%L，而 lag>=0，
-                # 所以读的槽位序号 <= 写入序号，提前写所有槽位后读到的一样。
-                if not self._act_filled[i]:
-                    self._act_hist[i, :, :] = q_des       # 官方 backfill 语义
-                    self._act_filled[i] = True
-                p0 = int(self._act_ptr[i])
-                L = self._act_len
-                ks = self._dec_arange                       # (DECIMATION,) 预分配
-                # lag_k 按关节所属组展开：(DECIMATION, nu)，一次查完
-                lags_all = lags_step[:, self._act_group]
-                rows = (p0 + ks[:, None] - lags_all) % L      # (DECIMATION, nu)
-                # 槽位在"子步 k 为止"是否已被写过：写槽子步 k' 满足
-                # k' ≡ k-lag (mod L)，最小非负解是 (k-lag) % L，<= k 即已写。
-                # **不能简单把所有槽位都写成 q_des**：环回绕时子步 k 读的槽位
-                # 可能是子步 k+1 才写的，原实现在那一刻读到的是旧值。
-                # （这条是等价测试抓出来的，见 scripts/verify_delay_equiv.py）
-                written = ((ks[:, None] - lags_all) % L) <= ks[:, None]
-                old_vals = self._act_hist[i][rows, self._nu_idx]      # 旧值
-                targets = np.where(written, q_des, old_vals)          # (DECIMATION, nu)
-                # 历史推进：10 个槽位全部写成 q_des（与原实现 10 次写入等价）
-                self._act_hist[i, (p0 + ks) % L] = q_des
-                self._act_ptr[i] = (p0 + DECIMATION) % L
-            for k in range(DECIMATION):
-                if delay_on:
-                    target = targets[k]
-                else:
-                    target = q_des
-                # 与官方一致：直接写 position actuator 的目标位置，由 MuJoCo 计算 PD 力矩。
-                d.ctrl.fill(0.0)
-                d.ctrl[self.pos_act_ids] = target
-                mj_step(model, d)
-                # 官方 history_length=4：只看最近 4 个物理子步
-                if k >= DECIMATION - 4:
-                    ncon = d.ncon
-                    if ncon:
-                        # 一次向量读拿全部 geom，别逐元素访问 _MjContactList
-                        # （实测逐元素 8 个要 13.6us，向量读一次 2.7us）
-                        g1 = d.contact.geom1[:ncon]
-                        g2 = d.contact.geom2[:ncon]
-                        both = robot_mask[g1] & robot_mask[g2]
-                        for c in np.nonzero(both)[0]:
-                            contact_force(model, d, int(c), force_buf)
-                            if (force_buf[0] * force_buf[0]
-                                    + force_buf[1] * force_buf[1]
-                                    + force_buf[2] * force_buf[2]) > force_thresh_sq:
-                                self_hits += 1
-                                break
             self.t[i] += CONTROL_DT
             ref = self._ref_at(self.t[i], i)
             self_hits_all[i] = self_hits
-
             if not np.all(np.isfinite(d.qpos)) or not np.all(np.isfinite(d.qvel)):
                 nan_env[i] = True
                 dones[i] = True
-                continue
-
+                return
             st = self._robot_state(d, i)
             states[i] = st
             refs[i] = ref
 
             if not defer_postprocess and self.post_device is None:
-                # ---- 参考帧重锚定（mjlab update_relative_body_poses）----
                 idx = self.cmd_body_idx
                 body_pos_rel, body_quat_rel = self.relative_reference(i, st, ref)
-
-                # ---- 奖励 ----
                 e_root_pos = float(((ref["body_pos"][anchor_i] - st["anchor_pos"]) ** 2).sum())
                 terms["root_pos"][i] = np.exp(-e_root_pos / R_STD["root_pos"] ** 2)
                 e_root_ori = quat_error_magnitude(ref["body_quat"][anchor_i], st["anchor_quat"]) ** 2
                 terms["root_ori"][i] = np.exp(-e_root_ori / R_STD["root_ori"] ** 2)
-
                 e_bp = ((body_pos_rel - st["body_pos"][idx]) ** 2).sum(axis=-1).mean()
                 terms["body_pos"][i] = np.exp(-e_bp / R_STD["body_pos"] ** 2)
                 dots = (body_quat_rel * st["body_quat"][idx]).sum(axis=-1)
@@ -651,7 +617,6 @@ class Q1TrackingEnv:
                 terms["body_lin_vel"][i] = np.exp(-e_lv / R_STD["body_lin_vel"] ** 2)
                 e_av = float(((ref["body_ang"][idx] - st["body_ang"][idx]) ** 2).sum(axis=-1).mean())
                 terms["body_ang_vel"][i] = np.exp(-e_av / R_STD["body_ang_vel"] ** 2)
-
                 terms["action_rate"][i] = float(((actions[i] - self.last_action[i]) ** 2).sum())
                 if self.joint_ranges is not None:
                     qj = d.qpos[7:7 + self.nu]
@@ -660,7 +625,6 @@ class Q1TrackingEnv:
                     terms["joint_limit"][i] = float(lo_v + hi_v)
                 terms["self_collision"][i] = float(self_hits)
 
-            # ---- 终止（与 Q1 配置一致）----
             if self.t[i] >= EPISODE_S:
                 dones[i] = True
                 timeouts[i] = True
@@ -673,6 +637,48 @@ class Q1TrackingEnv:
             for j in self.ee_idx:
                 if abs(st["body_pos"][j][2] - ref["body_pos"][j][2]) > TERM_EE_POS_Z:
                     dones[i] = True
+
+        if self.physics_backend == "cpp":
+            if active_ids.size:
+                from ..physics.rollout import step_control_batch_cpp
+
+                targets = self._control_targets(actions, active_ids)
+                result = step_control_batch_cpp(
+                    model,
+                    [self.datas[i] for i in active_ids],
+                    targets,
+                    self.pos_act_ids,
+                    np.asarray(self.all_body_ids),
+                    self.robot_geom_mask,
+                    force_threshold_sq=force_thresh_sq,
+                    threads=min(self.cpp_threads, len(active_ids)),
+                )
+                self_hits_all[active_ids] = result["self_hits"]
+                for i in active_ids:
+                    finalize_env(int(i), self_hits_all[i])
+        else:
+            targets = self._control_targets(actions, active_ids)
+            for row, i in enumerate(active_ids):
+                d = self.datas[i]
+                self_hits = 0
+                for k in range(DECIMATION):
+                    d.ctrl.fill(0.0)
+                    d.ctrl[self.pos_act_ids] = targets[row, k]
+                    mj_step(model, d)
+                    if k >= DECIMATION - 4:
+                        ncon = d.ncon
+                        if ncon:
+                            g1 = d.contact.geom1[:ncon]
+                            g2 = d.contact.geom2[:ncon]
+                            both = robot_mask[g1] & robot_mask[g2]
+                            for c in np.nonzero(both)[0]:
+                                contact_force(model, d, int(c), force_buf)
+                                if (force_buf[0] * force_buf[0]
+                                        + force_buf[1] * force_buf[1]
+                                        + force_buf[2] * force_buf[2]) > force_thresh_sq:
+                                    self_hits += 1
+                                    break
+                finalize_env(int(i), self_hits)
 
         if defer_postprocess:
             obs = np.zeros((n, OBS_DIM), dtype=np.float32)
