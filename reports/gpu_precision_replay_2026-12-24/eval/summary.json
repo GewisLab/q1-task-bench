@@ -1,0 +1,12 @@
+{
+  "episodes": 32,
+  "steps": 500,
+  "success_rate": 1.0,
+  "episode_length": {
+    "mean": 500.0,
+    "std": 0.0,
+    "min": 500,
+    "max": 500
+  },
+  "return_mean": 45.24765077961274
+}

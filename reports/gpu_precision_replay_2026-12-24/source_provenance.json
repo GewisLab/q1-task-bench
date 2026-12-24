@@ -1,0 +1,25 @@
+{
+  "source_commits": {
+    "q1-task-bench_at_capture": "ae52b7a",
+    "q1-task-bench_tooling": "f767f77",
+    "mjlab": "4a19cb64fcc2c25f372d75adf998f8a79f55b727",
+    "primebot_rl_mjlab": "c03c9c76358d2a75c425200f4cef80fd4f02e8a6"
+  },
+  "gpu": "NVIDIA GeForce RTX 4080 SUPER, GPU-3ff035f4-ffc2-4485-1606-9b6646664ed3, 595.71.05, 32760 MiB, 1 MiB",
+  "packages": {
+    "torch": "2.8.0+cu128",
+    "mujoco": "3.7.0",
+    "mujoco-warp": "3.7.0.1",
+    "warp-lang": "1.12.1",
+    "onnx": "1.18.0",
+    "onnxruntime-gpu": "1.20.0",
+    "q1-ascend": "0.1.0",
+    "mjlab": null
+  },
+  "checkpoint_sha256": "d8fed6cc44468349ec3b6fdc70fb65f2c379361fd8882693bc94e448b0db02de",
+  "motion_sha256": "133e79d897eef3d7a2988019245f75b460e5cfac2d7571b4447345aa71db4344",
+  "notes": [
+    "Remote upload excluded .git; source commits recorded from verified local clones.",
+    "Dynamic artifacts captured with ae52b7a; policy replay tensors regenerated with f767f77."
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "pass": true,
+  "root": "/root/autodl-tmp/results/golden_gpu_precision_4080_v2",
+  "seed_dirs": [
+    "dynamics/seed_0",
+    "dynamics/seed_123",
+    "dynamics/seed_2026",
+    "dynamics/seed_42"
+  ],
+  "errors": [],
+  "files": [
+    {
+      "path": "dynamics/seed_0/policy_warp_cuda_500.npz",
+      "sha256": "d9be0a1e49997626909bf7041ba6dc0f4932843e9de656ca706fee612afad4b1",
+      "qpos_max_abs_delta": 0.9055630564689636
+    },
+    {
+      "path": "dynamics/seed_0/policy_warp_cpu_500.npz",
+      "sha256": "3b3891f129dc0b21b3bb1c23ccc9c37d8e417a4c16da9f7b782d1e7376ee9cc2",
+      "qpos_max_abs_delta": 0.8954997658729553
+    },
+    {
+      "path": "dynamics/seed_0/policy_native_mujoco_500.npz",
+      "sha256": "8cb1ef52ee901573e2f23b0dfc3e26fd45fb806aaf213660d04ad7f63e3e655d",
+      "qpos_max_abs_delta": 1.4323538383706969
+    },
+    {
+      "path": "dynamics/seed_0/script_warp_cuda_500.npz",
+      "sha256": "ef905bac1fcb58aa77ccbb6c1969be35f885a26e21a6e9c4b7ff8378fc34a853",
+      "qpos_max_abs_delta": 0.22670841217041016
+    },
+    {
+      "path": "dynamics/seed_0/script_warp_cpu_500.npz",
+      "sha256": "2a74fc785aecc73a47daa480afed93c96211c47173cd5aa4b52392392d15513a",
+      "qpos_max_abs_delta": 0.22673094272613525
+    },
+    {
+      "path": "dynamics/seed_0/script_native_mujoco_500.npz",
+      "sha256": "aa0bbdbf36957e3a24719ac6d82afb13d4c1ea864702e4274c57005dd07aca76",
+      "qpos_max_abs_delta": 0.21848937694329762
+    },
+    {
+      "path": "dynamics/seed_0/zero_warp_cuda_500.npz",
+      "sha256": "2549a344d1b475a7631e3aab0f6838e51e7e2793250914e4d1458dd830574609",
+      "qpos_max_abs_delta": 0.20598244667053223
+    },
+    {
+      "path": "dynamics/seed_0/zero_warp_cpu_500.npz",
+      "sha256": "7bee4e7813368da952a4db03fc881790f14cb24f034b60bd62555c8bfc7a9f10",
+      "qpos_max_abs_delta": 0.20598208904266357
+    },
+    {
+      "path": "dynamics/seed_0/zero_native_mujoco_500.npz",
+      "sha256": "2948d577e3fd8f650abd151e76e268978b7339a4ed695f2c8084fe211e5d30c1",
+      "qpos_max_abs_delta": 0.18542953911714455
+    },
+    {
+      "path": "dynamics/seed_123/policy_warp_cuda_500.npz",
+      "sha256": "a7cd77d92c9e3cd4ebee8d03a78e89791238fb52a42dfd9cbc1b5b3d718546d2",
+      "qpos_max_abs_delta": 0.8416839241981506
+    },
+    {
+      "path": "dynamics/seed_123/policy_warp_cpu_500.npz",
+      "sha256": "b976d948b406ccf25f5036f2cc06cbd54f5fbd6d3e7060484bd94d76f30356e9",
+      "qpos_max_abs_delta": 0.9106123447418213
+    },
+    {
+      "path": "dynamics/seed_123/policy_native_mujoco_500.npz",
+      "sha256": "0c860170223b83b767d4ce552e2d83207c1190528e1a32a2e3572374a2d3f9d3",
+      "qpos_max_abs_delta": 1.432119874252327
+    },
+    {
+      "path": "dynamics/seed_123/script_warp_cuda_500.npz",
+      "sha256": "699bc2cfd4731cf6473f89ed8dd82937025c8130c297c1af05c0877223700a03",
+      "qpos_max_abs_delta": 0.2267364263534546
+    },
+    {
+      "path": "dynamics/seed_123/script_warp_cpu_500.npz",
+      "sha256": "2a74fc785aecc73a47daa480afed93c96211c47173cd5aa4b52392392d15513a",
+      "qpos_max_abs_delta": 0.22673094272613525
+    },
+    {
+      "path": "dynamics/seed_123/script_native_mujoco_500.npz",
+      "sha256": "aa0bbdbf36957e3a24719ac6d82afb13d4c1ea864702e4274c57005dd07aca76",
+      "qpos_max_abs_delta": 0.21848937694329762
+    },
+    {
+      "path": "dynamics/seed_123/zero_warp_cuda_500.npz",
+      "sha256": "d717b66e18744edb4811af0263cfe3bd31ec1df8222c71f193394a2f6fa1fc8b",
+      "qpos_max_abs_delta": 0.2059844732284546
+    },
+    {
+      "path": "dynamics/seed_123/zero_warp_cpu_500.npz",
+      "sha256": "7bee4e7813368da952a4db03fc881790f14cb24f034b60bd62555c8bfc7a9f10",
+      "qpos_max_abs_delta": 0.20598208904266357
+    },
+    {
+      "path": "dynamics/seed_123/zero_native_mujoco_500.npz",
+      "sha256": "2948d577e3fd8f650abd151e76e268978b7339a4ed695f2c8084fe211e5d30c1",
+      "qpos_max_abs_delta": 0.18542953911714455
+    },
+    {
+      "path": "dynamics/seed_2026/policy_warp_cuda_500.npz",
+      "sha256": "8ad969da5d0d12fa7cef702c73a49d8d918f96ddd1d3e30a29890909f41da01b",
+      "qpos_max_abs_delta": 0.9255748391151428
+    },
+    {
+      "path": "dynamics/seed_2026/policy_warp_cpu_500.npz",
+      "sha256": "73cd1ee72c4e8a9874b8d264afa1a61e77ad8766615e9987870503e1b6c496ff",
+      "qpos_max_abs_delta": 0.9038403034210205
+    },
+    {
+      "path": "dynamics/seed_2026/policy_native_mujoco_500.npz",
+      "sha256": "b6c2450acfbc28a720348c147a7f2477b55ece0acfd85de70dba2ed72b9e070a",
+      "qpos_max_abs_delta": 1.4322498838158624
+    },
+    {
+      "path": "dynamics/seed_2026/script_warp_cuda_500.npz",
+      "sha256": "556b5c04f937c552d1a9d8e2a2d889312a51c6cc6c0d8826fdd8f5f94429d546",
+      "qpos_max_abs_delta": 0.22670352458953857
+    },
+    {
+      "path": "dynamics/seed_2026/script_warp_cpu_500.npz",
+      "sha256": "2a74fc785aecc73a47daa480afed93c96211c47173cd5aa4b52392392d15513a",
+      "qpos_max_abs_delta": 0.22673094272613525
+    },
+    {
+      "path": "dynamics/seed_2026/script_native_mujoco_500.npz",
+      "sha256": "aa0bbdbf36957e3a24719ac6d82afb13d4c1ea864702e4274c57005dd07aca76",
+      "qpos_max_abs_delta": 0.21848937694329762
+    },
+    {
+      "path": "dynamics/seed_2026/zero_warp_cuda_500.npz",
+      "sha256": "d4e3502cf69e1479d4834d8083725ef084cc5618ff71d2e1c8a78004e8dbd077",
+      "qpos_max_abs_delta": 0.2059861421585083
+    },
+    {
+      "path": "dynamics/seed_2026/zero_warp_cpu_500.npz",
+      "sha256": "7bee4e7813368da952a4db03fc881790f14cb24f034b60bd62555c8bfc7a9f10",
+      "qpos_max_abs_delta": 0.20598208904266357
+    },
+    {
+      "path": "dynamics/seed_2026/zero_native_mujoco_500.npz",
+      "sha256": "2948d577e3fd8f650abd151e76e268978b7339a4ed695f2c8084fe211e5d30c1",
+      "qpos_max_abs_delta": 0.18542953911714455
+    },
+    {
+      "path": "dynamics/seed_42/policy_warp_cuda_500.npz",
+      "sha256": "c339e05700a7c49b85b25f4136a16f8a7d08eb0549c75a80cf0d62d2b54e160e",
+      "qpos_max_abs_delta": 0.9211755394935608
+    },
+    {
+      "path": "dynamics/seed_42/policy_warp_cpu_500.npz",
+      "sha256": "fb8953741aa0a7f06982867f864bb99af40d4ac3bbb8734da3e9c10bbb6a05a7",
+      "qpos_max_abs_delta": 0.9231505393981934
+    },
+    {
+      "path": "dynamics/seed_42/policy_native_mujoco_500.npz",
+      "sha256": "38accc5c4de37a0c3fd0835431660293cebdd25905dc8268684eb88d3dceb1f2",
+      "qpos_max_abs_delta": 1.4326786555975255
+    },
+    {
+      "path": "dynamics/seed_42/script_warp_cuda_500.npz",
+      "sha256": "b887d747856494cef32d130b633d5c8a3876c6156bdf4735c2e31694375221c0",
+      "qpos_max_abs_delta": 0.2267206907272339
+    },
+    {
+      "path": "dynamics/seed_42/script_warp_cpu_500.npz",
+      "sha256": "2a74fc785aecc73a47daa480afed93c96211c47173cd5aa4b52392392d15513a",
+      "qpos_max_abs_delta": 0.22673094272613525
+    },
+    {
+      "path": "dynamics/seed_42/script_native_mujoco_500.npz",
+      "sha256": "aa0bbdbf36957e3a24719ac6d82afb13d4c1ea864702e4274c57005dd07aca76",
+      "qpos_max_abs_delta": 0.21848937694329762
+    },
+    {
+      "path": "dynamics/seed_42/zero_warp_cuda_500.npz",
+      "sha256": "75c33fa8876f1b7b442b155ee8da086dfd133d99120c54532f63657033285fc2",
+      "qpos_max_abs_delta": 0.20598375797271729
+    },
+    {
+      "path": "dynamics/seed_42/zero_warp_cpu_500.npz",
+      "sha256": "7bee4e7813368da952a4db03fc881790f14cb24f034b60bd62555c8bfc7a9f10",
+      "qpos_max_abs_delta": 0.20598208904266357
+    },
+    {
+      "path": "dynamics/seed_42/zero_native_mujoco_500.npz",
+      "sha256": "2948d577e3fd8f650abd151e76e268978b7339a4ed695f2c8084fe211e5d30c1",
+      "qpos_max_abs_delta": 0.18542953911714455
+    }
+  ]
+}
