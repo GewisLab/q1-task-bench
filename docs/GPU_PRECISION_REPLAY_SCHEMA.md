@@ -10,7 +10,7 @@
 
 - `zero_actions.npz`：零动作序列，`actions [T,22]`。
 - `script_actions.npz`：固定正弦脚本动作，不依赖策略。
-- `policy_actions.npz`：由固定 checkpoint 在 GPU 上生成的动作，NPU 必须重放该文件，不能自行重新推理后比较动力学。
+- `policy_actions.npz`：由固定 checkpoint 在 GPU 上生成的动作，NPU 必须重放该文件，不能自行重新推理后比较动力学。CUDA 策略前向与长轨迹可能存在运行间非确定性，因此每个采集目录的动作文件都是该次运行的唯一输入契约。
 - `zero_{warp_cuda,warp_cpu,native_mujoco}_{20,100,500}.npz`：逐步状态快照。
 - `script_*`、`policy_*`：同上。
 - `warp_cuda_model.json` / `warp_cpu_model.json` / `native_mujoco_model.json`：物理选项和模型维度。
@@ -35,6 +35,8 @@
 | `qfrc_actuator/qfrc_constraint` | `[T,1,28]` | 执行器与约束力 |
 
 `policy/replay_tensors.npz` 保存 policy 各 batch 输入/输出、PPO 输入/CPU 梯度与参数、ONNX 输入与三路输出，供 NPU 离线对账。
+
+WarpBridge 接触字段位于 `data.contact.struct`，`geom` 需先转成 NumPy 再按环境分组；机器人 body 子集使用 `body_link_pos_w/body_link_quat_w`。采集器会记录 `contact_slots`，不要依赖固定 512 槽位以外的布局。
 
 状态必须显式 `.copy()`，禁止保存 Warp 可复用缓冲区的视图。采集摘要记录 `frozen_steps`，用于发现状态未推进问题。
 
