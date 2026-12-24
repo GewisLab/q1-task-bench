@@ -12,8 +12,9 @@ from __future__ import annotations
 import csv
 import json
 import os
+import random
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -43,10 +44,9 @@ def _pick_device(preferred: str | None = None) -> str:
 
             if torch.npu.is_available():
                 return plan.policy_device
-        except Exception:
-            pass
-        print(f"[WARN] {plan.policy_device} 不可用（torch_npu 缺失或未识别），回退 cpu")
-        return "cpu"
+        except (ImportError, RuntimeError) as exc:
+            print(f"[WARN] {plan.policy_device} 不可用（{exc}），回退 cpu")
+            return "cpu"
     if plan.policy_device.startswith("cuda") and not torch.cuda.is_available():
         print(f"[WARN] {plan.policy_device} 不可用（无 NVIDIA GPU），回退 cpu")
         return "cpu"
@@ -62,8 +62,8 @@ class PPOConfig:
     epochs: int = 5
     minibatches: int = 4
     clip: float = 0.2
-    clip_actions: float = 5.0        # 动作限幅（防 action_rate 爆炸）
-    reward_clip: float = 50.0        # 单步奖励限幅（防稀有物理事件污染价值函数）
+    clip_actions: float | None = None
+    reward_clip: float | None = None
     use_clipped_value_loss: bool = True
     adaptive_lr: bool = True         # rsl_rl 式自适应学习率（按 KL 调整）
     desired_kl: float = 0.01
@@ -72,6 +72,7 @@ class PPOConfig:
     kl_early_stop: bool = True       # 单个 iteration 内 KL 超阈值则提前停止更新
     gamma: float = 0.99
     lam: float = 0.95
+    gae_backend: str = "auto"
     lr: float = 1e-3
     entropy_coef: float = 0.005
     value_coef: float = 1.0
@@ -89,32 +90,94 @@ class PPOConfig:
     start_mode: str = "adaptive"    # 官方自适应分箱采样
     # 多动作库（目录，含 .npy）。None = 单文件路径（Q1_MOTION），仅对标/评估用
     motion_library: str | None = None
+    backend: str = "native"
+    sim_device: str = "cpu"
+    official_stack: str | None = None
+    motion_file: str | None = None
+    profile_rollout: bool = False
+    post_devices: list[str] | None = None
 
 
 class EmpiricalNormalizer:
-    """rsl_rl EmpiricalNormalization 的等价实现（running mean/var）。"""
+    """rsl_rl EmpiricalNormalization 的等价实现，支持局部增量与全局统计分离。"""
 
     def __init__(self, dim: int, device: str, eps: float = 1e-8):
         self.mean = torch.zeros(dim, device=device)
         self.var = torch.ones(dim, device=device)
         self.count = 0.0
         self.eps = eps
+        self._local_count = 0.0
+        self._local_mean = torch.zeros(dim, device=device)
+        self._local_m2 = torch.zeros(dim, device=device)
+
+    def _merge_global(self, count: float, mean: torch.Tensor, m2: torch.Tensor) -> None:
+        if count <= 0:
+            return
+        if self.count <= 0:
+            self.count = float(count)
+            self.mean = mean.clone()
+            self.var = (m2 / count).clone()
+            return
+        total = self.count + float(count)
+        delta = mean - self.mean
+        self.mean = self.mean + delta * float(count) / total
+        self.var = (
+            self.var * self.count + m2 + delta.pow(2) * self.count * float(count) / total
+        ) / total
+        self.count = total
+
+    @torch.no_grad()
+    def update_local(self, obs: torch.Tensor) -> None:
+        batch_count = int(obs.shape[0])
+        if batch_count <= 0:
+            return
+        batch_mean = obs.mean(dim=0)
+        batch_m2 = obs.var(dim=0, unbiased=False) * batch_count
+        if self._local_count <= 0:
+            self._local_count = float(batch_count)
+            self._local_mean = batch_mean.clone()
+            self._local_m2 = batch_m2.clone()
+            return
+        total = self._local_count + batch_count
+        delta = batch_mean - self._local_mean
+        self._local_mean = self._local_mean + delta * batch_count / total
+        self._local_m2 = (
+            self._local_m2 + batch_m2
+            + delta.pow(2) * self._local_count * batch_count / total
+        )
+        self._local_count = total
+
+    @torch.no_grad()
+    def merge_distributed(self, device: str, dist) -> None:
+        if self._local_count <= 0:
+            return
+        count = torch.tensor(self._local_count, dtype=torch.float32, device=device)
+        local_count = count.clone()
+        local_mean = self._local_mean.clone()
+        weighted_mean = local_mean * count
+        m2 = self._local_m2.clone()
+        dist.all_reduce(count, op=dist.ReduceOp.SUM)
+        dist.all_reduce(weighted_mean, op=dist.ReduceOp.SUM)
+        dist.all_reduce(m2, op=dist.ReduceOp.SUM)
+        global_count = float(count.cpu())
+        if global_count <= 0:
+            return
+        combined_mean = weighted_mean / count
+        correction = local_count * (local_mean - combined_mean).pow(2)
+        dist.all_reduce(correction, op=dist.ReduceOp.SUM)
+        self._merge_global(global_count, combined_mean, m2 + correction)
+        self._local_count = 0.0
+        self._local_mean = torch.zeros_like(self._local_mean)
+        self._local_m2 = torch.zeros_like(self._local_m2)
 
     @torch.no_grad()
     def __call__(self, obs: torch.Tensor) -> torch.Tensor:
-        # 更新统计量（batch 维度求均值/方差）
-        batch_mean = obs.mean(dim=0)
-        batch_var = obs.var(dim=0, unbiased=False)
-        batch_count = obs.shape[0]
-        delta = batch_mean - self.mean
-        new_count = self.count + batch_count
-        self.mean = self.mean + delta * batch_count / new_count
-        m_a = self.var * self.count
-        m_b = batch_var * batch_count
-        m2 = m_a + m_b + delta.pow(2) * self.count * batch_count / new_count
-        self.var = m2 / new_count
-        self.count = new_count
-        return (obs - self.mean) / torch.sqrt(self.var + self.eps)
+        self.update_local(obs)
+        self._merge_global(self._local_count, self._local_mean, self._local_m2)
+        self._local_count = 0.0
+        self._local_mean = torch.zeros_like(self._local_mean)
+        self._local_m2 = torch.zeros_like(self._local_m2)
+        return self.normalize_only(obs)
 
     @torch.no_grad()
     def normalize_only(self, obs: torch.Tensor) -> torch.Tensor:
@@ -134,60 +197,209 @@ class ActorCritic(torch.nn.Module):
 
         self.actor = mlp(act_dim)
         self.critic = mlp(1)
-        self.log_std = torch.nn.Parameter(torch.zeros(act_dim))  # init_std=1.0（对齐官方）
+        # 官方 Q1 配置使用 scalar std；旧 native checkpoint 的 22 维 log_std 会取均值迁移。
+        self.log_std = torch.nn.Parameter(torch.zeros(()))
+
+    def load_state_dict(self, state_dict, strict: bool = True, assign: bool = False):
+        migrated = dict(state_dict)
+        log_std = migrated.get("log_std")
+        if log_std is not None and log_std.numel() > 1 and self.log_std.numel() == 1:
+            migrated["log_std"] = log_std.mean()
+        return super().load_state_dict(migrated, strict=strict, assign=assign)
 
     def forward(self, obs):
         return self.actor(obs), self.critic(obs).squeeze(-1)
 
 
+def sync_normalizer_distributed(normalizer: EmpiricalNormalizer, device: str, dist) -> None:
+    """合并本轮局部增量，不重复累计已全局化的历史统计。"""
+    normalizer.merge_distributed(device, dist)
+
+
+def ppo_loss(
+    net: ActorCritic,
+    obs: torch.Tensor,
+    actions: torch.Tensor,
+    old_logp: torch.Tensor,
+    advantages: torch.Tensor,
+    returns: torch.Tensor,
+    old_values: torch.Tensor,
+    cfg: PPOConfig,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    mu, values = net(obs)
+    std = net.log_std.exp().expand_as(mu)
+    distribution = torch.distributions.Normal(mu, std)
+    new_logp = distribution.log_prob(actions).sum(-1)
+    ratio = (new_logp - old_logp).exp()
+    policy_loss = -torch.minimum(
+        ratio * advantages,
+        ratio.clamp(1 - cfg.clip, 1 + cfg.clip) * advantages,
+    ).mean()
+    if cfg.use_clipped_value_loss:
+        clipped_values = old_values + (values - old_values).clamp(-cfg.clip, cfg.clip)
+        value_loss = 0.5 * torch.maximum(
+            (values - returns).pow(2),
+            (clipped_values - returns).pow(2),
+        ).mean()
+    else:
+        value_loss = 0.5 * (values - returns).pow(2).mean()
+    entropy = distribution.entropy().sum(-1).mean()
+    loss = policy_loss + cfg.value_coef * value_loss - cfg.entropy_coef * entropy
+    metrics = {
+        "policy": policy_loss,
+        "value": value_loss,
+        "entropy": entropy,
+        "kl": ((ratio - 1) - (new_logp - old_logp)).mean(),
+        "clip_frac": ((ratio - 1).abs() > cfg.clip).float().mean(),
+    }
+    return loss, metrics
+
+
 def train_ppo(cfg: PPOConfig):
     from q1_ascend.envs.vec_env import MultiProcessVecEnv
 
-    device = _pick_device(cfg.device)
+    from ..kernels.ppo_ops import apply_timeout_bootstrap, gae_advantages
+
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    distributed = world_size > 1
+    rank = 0
+    local_rank = 0
+    if distributed:
+        import torch.distributed as torch_dist
+
+        if not torch_dist.is_initialized():
+            torch_dist.init_process_group(backend="hccl")
+        rank = torch_dist.get_rank()
+        local_rank = int(os.environ.get("LOCAL_RANK", str(rank)))
+        torch.npu.set_device(local_rank)
+        device = f"npu:{local_rank}"
+    else:
+        device = _pick_device(cfg.device)
+    is_main = rank == 0
+
+    if device.startswith("npu"):
+        from ..hardware import require_supported_npu
+
+        capabilities = require_supported_npu(device)
+        if is_main:
+            print(
+                f"[hardware] family={capabilities.family.value} soc={capabilities.device_name} "
+                f"cann={capabilities.cann_version} torch_npu={capabilities.torch_npu_version} "
+                f"triton={capabilities.triton_version} cube={capabilities.cube_core_num} "
+                f"vector={capabilities.vector_core_num} hbm={capabilities.total_memory_mb}MB",
+                flush=True,
+            )
+
     torch.manual_seed(cfg.seed)
     np.random.seed(cfg.seed)
+    random.seed(cfg.seed)
 
     run_dir = Path(cfg.logdir) / time.strftime("%Y-%m-%d_%H-%M-%S")
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "args.yaml").write_text(json.dumps(asdict(cfg), indent=2, ensure_ascii=False))
-    csv_f = open(run_dir / "train.csv", "w", newline="")
-    csv_w = csv.writer(csv_f)
-    csv_w.writerow(["iter", "mean_rew", "mean_ep_ret", "mean_ep_len", "approx_kl",
-                    "clip_frac", "policy_loss", "value_loss", "entropy",
-                    "steps_per_sec", "terms_json"])
+    if is_main:
+        (run_dir / "args.yaml").write_text(json.dumps(asdict(cfg), indent=2, ensure_ascii=False))
+    csv_f = open(run_dir / "train.csv", "w", newline="") if is_main else None  # noqa: SIM115
+    csv_w = csv.writer(csv_f) if csv_f is not None else None
+    if csv_w is not None:
+        csv_w.writerow(["iter", "mean_rew", "mean_ep_ret", "mean_ep_len", "approx_kl",
+                        "clip_frac", "policy_loss", "value_loss", "entropy",
+                        "steps_per_sec", "terms_json"])
 
-    try:
-        from torch.utils.tensorboard import SummaryWriter
-        writer = SummaryWriter(str(run_dir))
-    except Exception:
-        writer = None
+    writer = None
+    if is_main:
+        try:
+            from torch.utils.tensorboard import SummaryWriter
+            writer = SummaryWriter(str(run_dir))
+        except (ImportError, OSError, RuntimeError):
+            writer = None
+
+    rank_post_devices = cfg.post_devices
+    if distributed and cfg.post_devices is not None:
+        if len(cfg.post_devices) != world_size:
+            raise ValueError("多卡时 post_devices 数量必须等于 WORLD_SIZE")
+        if cfg.num_workers != 1:
+            raise ValueError("多卡 NPU 后处理当前要求每卡 num_workers=1")
+        rank_post_devices = [cfg.post_devices[local_rank]]
 
     start_it = 0
-    env = MultiProcessVecEnv(cfg.num_envs, cfg.num_workers, seed=cfg.seed,
-                             obs_noise=cfg.obs_noise,
-                             act_delay_max=cfg.act_delay_max,
-                             start_mode=cfg.start_mode,
-                             motion_library=cfg.motion_library)
+    best_ep_ret = float("-inf")
+    if cfg.backend == "mjlab":
+        from ..envs.mjlab_env import MjlabVecEnv
+
+        if cfg.motion_library is not None:
+            raise ValueError("mjlab 后端使用官方 MotionCommand，暂不支持 native motion_library")
+        env = MjlabVecEnv(
+            num_envs=cfg.num_envs,
+            device=cfg.sim_device,
+            motion_file=cfg.motion_file,
+            seed=cfg.seed + rank,
+            start_mode=cfg.start_mode,
+            obs_noise=cfg.obs_noise,
+            act_delay_max=cfg.act_delay_max,
+            official_stack=cfg.official_stack,
+        )
+    elif cfg.backend == "native":
+        env = MultiProcessVecEnv(
+            cfg.num_envs,
+            cfg.num_workers,
+            seed=cfg.seed + rank,
+            obs_noise=cfg.obs_noise,
+            act_delay_max=cfg.act_delay_max,
+            start_mode=cfg.start_mode,
+            motion_library=cfg.motion_library,
+            motion_file=cfg.motion_file,
+            post_devices=rank_post_devices,
+        )
+    else:
+        raise ValueError(f"未知 backend: {cfg.backend}")
     obs = env.reset()
     act_dim = 22
     obs_dim = obs.shape[1]
     normalizer = EmpiricalNormalizer(obs_dim, device)
     net = ActorCritic(obs_dim, act_dim, cfg.hidden).to(device)
+    opt = torch.optim.Adam(net.parameters(), lr=cfg.lr)
     if cfg.resume:
-        ck = torch.load(cfg.resume, map_location="cpu")
-        net.load_state_dict(ck["model"])
-        if "normalizer" in ck:
-            nd = ck["normalizer"]
+        from ..runtime.checkpoint import load_checkpoint, restore_rng
+
+        ck = load_checkpoint(cfg.resume, map_location="cpu")
+        net.load_state_dict(ck.model_state)
+        if ck.normalizer is not None:
+            nd = ck.normalizer
             normalizer.mean = nd["mean"].to(device)
             normalizer.var = nd["var"].to(device)
             normalizer.count = float(nd["count"])
-        print(f"[INFO] resumed weights from {cfg.resume} (iter {ck.get('iter')})", flush=True)
-        # 迭代计数必须接着来：range(1, max+1) 每次从 1 开始，续训会让日志里的
-        # iter 40 实际是全局 2840，报表和曲线全对不上。而且会多跑
-        # (已跑迭代数) 个迭代——多训本身没坏处，但计数必须是真的。
-        start_it = int(ck.get("iter", 0))
-    opt = torch.optim.Adam(net.parameters(), lr=cfg.lr)
+            normalizer.eps = float(nd.get("eps", normalizer.eps))
+        if ck.optimizer_state is not None:
+            opt.load_state_dict(ck.optimizer_state)
+        restore_rng(ck.raw.get("rng"), device=device)
+        start_it = ck.iteration
+        best_ep_ret = float(ck.raw.get("best_ep_ret", float("-inf")))
+        print(f"[INFO] resumed weights from {cfg.resume} (iter {start_it})", flush=True)
 
+    if distributed:
+        for parameter in net.parameters():
+            torch_dist.broadcast(parameter.data, src=0)
+        if not cfg.resume:
+            torch.manual_seed(cfg.seed + rank)
+
+    def sync_normalizer() -> None:
+        if distributed:
+            sync_normalizer_distributed(normalizer, device, torch_dist)
+
+    def average_gradients() -> None:
+        if not distributed:
+            return
+        for parameter in net.parameters():
+            if parameter.grad is not None:
+                torch_dist.all_reduce(parameter.grad, op=torch_dist.ReduceOp.SUM)
+                parameter.grad.div_(world_size)
+
+    def broadcast_parameters() -> None:
+        if distributed:
+            for parameter in net.parameters():
+                torch_dist.broadcast(parameter.data, src=0)
+
+    sync_normalizer()
     T, N = cfg.steps_per_env, cfg.num_envs
     obs_buf = torch.zeros((T, N, obs_dim), device=device)
     act_buf = torch.zeros((T, N, act_dim), device=device)
@@ -199,37 +411,70 @@ def train_ppo(cfg: PPOConfig):
     ep_ret = np.zeros(N)
     ep_len = np.zeros(N, dtype=np.int64)
     finished_ret, finished_len = [], []
-    best_ep_ret = float("-inf")
 
     print(f"[INFO] device={device} obs_dim={obs_dim} act_dim={act_dim} "
           f"envs={N} workers={cfg.num_workers} steps={T} run={run_dir}", flush=True)
 
     gstep = 0
     t_start = time.time()
+
+    def sync_device() -> None:
+        if cfg.profile_rollout and device.startswith("npu"):
+            torch.npu.synchronize()
+
     for it in range(start_it + 1, cfg.max_iterations + 1):
         t_it = time.time()
         t_roll = time.time()
         term_acc = {}
         n_steps = 0
+        profile_h2d_s = profile_policy_s = profile_d2h_s = profile_env_s = 0.0
         with torch.inference_mode():
             for t in range(T):
-                o = normalizer(torch.as_tensor(obs, device=device))
+                sync_device()
+                phase_start = time.perf_counter()
+                obs_t = torch.as_tensor(obs, device=device)
+                sync_device()
+                profile_h2d_s += time.perf_counter() - phase_start
+
+                phase_start = time.perf_counter()
+                if distributed:
+                    normalizer.update_local(obs_t)
+                    o = normalizer.normalize_only(obs_t)
+                else:
+                    o = normalizer(obs_t)
                 mu, v = net(o)
                 std = net.log_std.exp().expand_as(mu)
-                dist = torch.distributions.Normal(mu, std)
-                a = dist.sample()
-                logp = dist.log_prob(a).sum(-1)
+                distribution = torch.distributions.Normal(mu, std)
+                a = distribution.sample()
+                logp = distribution.log_prob(a).sum(-1)
+                sync_device()
+                profile_policy_s += time.perf_counter() - phase_start
 
                 obs_buf[t] = o
                 act_buf[t] = a
                 logp_buf[t] = logp
                 val_buf[t] = v
 
-                a_env = a.clamp(-cfg.clip_actions, cfg.clip_actions)
-                next_obs, rew, done, info = env.step(a_env.cpu().numpy())
+                a_env = a if cfg.clip_actions is None else a.clamp(-cfg.clip_actions, cfg.clip_actions)
+                phase_start = time.perf_counter()
+                action_cpu = a_env.cpu().numpy()
+                sync_device()
+                profile_d2h_s += time.perf_counter() - phase_start
+
+                phase_start = time.perf_counter()
+                next_obs, rew, done, info = env.step(action_cpu)
+                profile_env_s += time.perf_counter() - phase_start
                 r = torch.as_tensor(rew, dtype=torch.float32, device=device)
-                r = torch.clamp(r, -cfg.reward_clip, cfg.reward_clip)
+                if cfg.reward_clip is not None:
+                    r = torch.clamp(r, -cfg.reward_clip, cfg.reward_clip)
                 d = torch.as_tensor(done, dtype=torch.float32, device=device)
+                # 官方 rsl_rl 在 timeout 步把 gamma*V(s_t) 加进 reward 后再做 GAE。
+                timeouts = torch.as_tensor(
+                    info.get("time_outs", np.zeros_like(done)),
+                    dtype=torch.float32,
+                    device=device,
+                )
+                r = apply_timeout_bootstrap(r, val_buf[t], timeouts, cfg.gamma)
                 rew_buf[t] = r
                 done_buf[t] = d
 
@@ -250,19 +495,20 @@ def train_ppo(cfg: PPOConfig):
         collect_s = time.time() - t_roll
         t_upd = time.time()
 
-        # GAE
+        # GAE：默认在 NPU 上使用 Triton 融合 kernel，CPU/不可用时回退 Torch。
+        sync_normalizer()
         with torch.inference_mode():
             last_obs = normalizer.normalize_only(torch.as_tensor(obs, device=device))
             _, last_val = net(last_obs)
-            adv = torch.zeros((T, N), device=device)
-            last_gae = torch.zeros(N, device=device)
-            for t in reversed(range(T)):
-                next_val = last_val if t == T - 1 else val_buf[t + 1]
-                nonterm = 1.0 - done_buf[t]
-                delta = rew_buf[t] + cfg.gamma * next_val * nonterm - val_buf[t]
-                last_gae = delta + cfg.gamma * cfg.lam * nonterm * last_gae
-                adv[t] = last_gae
-            returns = adv + val_buf
+            adv, returns = gae_advantages(
+                rew_buf,
+                done_buf,
+                val_buf,
+                last_val,
+                cfg.gamma,
+                cfg.lam,
+                backend=cfg.gae_backend,
+            )
 
         # PPO update
         b_obs = obs_buf.reshape(T * N, -1)
@@ -274,7 +520,8 @@ def train_ppo(cfg: PPOConfig):
         b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
 
         mb_size = (T * N) // cfg.minibatches
-        losses = {"policy": 0.0, "value": 0.0, "entropy": 0.0, "kl": 0.0, "clip_frac": 0.0}
+        losses = {key: torch.zeros((), dtype=torch.float32, device=device)
+                  for key in ("policy", "value", "entropy", "kl", "clip_frac")}
         n_updates = 0
         stop_early = False
         for _ in range(cfg.epochs):
@@ -283,46 +530,49 @@ def train_ppo(cfg: PPOConfig):
             perm = torch.randperm(T * N, device=device)
             for mb in range(cfg.minibatches):
                 idx = perm[mb * mb_size:(mb + 1) * mb_size]
-                o = b_obs[idx]
-                mu, v = net(o)
-                std = net.log_std.exp().expand_as(mu)
-                dist = torch.distributions.Normal(mu, std)
-                new_logp = dist.log_prob(b_act[idx]).sum(-1)
-                ratio = (new_logp - b_logp[idx]).exp()
-                adv_mb = b_adv[idx]
-
-                p_loss = -torch.min(ratio * adv_mb,
-                                    ratio.clamp(1 - cfg.clip, 1 + cfg.clip) * adv_mb).mean()
-                if cfg.use_clipped_value_loss:
-                    v_old = b_val[idx]
-                    v_clipped = v_old + (v - v_old).clamp(-cfg.clip, cfg.clip)
-                    v_loss = 0.5 * torch.max((v - b_ret[idx]).pow(2),
-                                             (v_clipped - b_ret[idx]).pow(2)).mean()
-                else:
-                    v_loss = 0.5 * (v - b_ret[idx]).pow(2).mean()
-                ent = dist.entropy().sum(-1).mean()
-                loss = p_loss + cfg.value_coef * v_loss - cfg.entropy_coef * ent
+                loss, metric = ppo_loss(
+                    net,
+                    b_obs[idx],
+                    b_act[idx],
+                    b_logp[idx],
+                    b_adv[idx],
+                    b_ret[idx],
+                    b_val[idx],
+                    cfg,
+                )
 
                 opt.zero_grad()
                 loss.backward()
+                average_gradients()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), cfg.max_grad_norm)
                 opt.step()
 
                 with torch.no_grad():
-                    losses["policy"] += float(p_loss)
-                    losses["value"] += float(v_loss)
-                    losses["entropy"] += float(ent)
-                    mb_kl = float(((ratio - 1) - (new_logp - b_logp[idx])).mean())
-                    losses["kl"] += mb_kl
-                    losses["clip_frac"] += float(((ratio - 1).abs() > cfg.clip).float().mean())
+                    for key in losses:
+                        losses[key] += metric[key].detach()
+                    mb_kl = float(metric["kl"].detach())
                 n_updates += 1
                 # KL 早停：本 iteration 的策略漂移过大就不再继续更新
                 if cfg.kl_early_stop and mb_kl > 2.0 * cfg.desired_kl:
                     stop_early = True
+                if distributed:
+                    stop_flag = torch.tensor(int(stop_early), dtype=torch.int32, device=device)
+                    torch_dist.all_reduce(stop_flag, op=torch_dist.ReduceOp.MAX)
+                    stop_early = bool(stop_flag.item())
+                if stop_early:
                     break
 
-        for k in losses:
-            losses[k] /= max(n_updates, 1)
+        broadcast_parameters()
+        loss_names = tuple(losses)
+        loss_values = torch.stack([losses[name] for name in loss_names]).detach().cpu().numpy()
+        losses = {name: float(value) / max(n_updates, 1)
+                  for name, value in zip(loss_names, loss_values, strict=True)}
+
+        # 多卡自适应学习率必须使用全局 KL，避免各 rank 的 optimizer/LR 分叉。
+        if distributed:
+            global_kl = torch.tensor(losses["kl"], dtype=torch.float32, device=device)
+            torch_dist.all_reduce(global_kl, op=torch_dist.ReduceOp.SUM)
+            losses["kl"] = float(global_kl.cpu()) / world_size
 
         # rsl_rl 式自适应学习率
         if cfg.adaptive_lr:
@@ -345,12 +595,17 @@ def train_ppo(cfg: PPOConfig):
               f"ep_ret={mean_ep_ret:.2f} ep_len={mean_ep_len:.0f} "
               f"kl={losses['kl']:.4f} clip={losses['clip_frac']:.3f} "
               f"vloss={losses['value']:.3f} ent={losses['entropy']:.2f} "
+              f"lr={opt.param_groups[0]['lr']:.6g} "
               f"iter={dt:.2f}s collect={collect_s:.2f}s learn={learn_s:.2f}s sps={sps:.0f}", flush=True)
+        if cfg.profile_rollout:
+            print(f"[profile] h2d={profile_h2d_s:.4f}s policy={profile_policy_s:.4f}s "
+                  f"d2h={profile_d2h_s:.4f}s env={profile_env_s:.4f}s", flush=True)
 
-        csv_w.writerow([it, mean_rew, mean_ep_ret, mean_ep_len, losses["kl"],
-                        losses["clip_frac"], losses["policy"], losses["value"],
-                        losses["entropy"], sps, json.dumps(it_terms)])
-        csv_f.flush()
+        if csv_w is not None:
+            csv_w.writerow([it, mean_rew, mean_ep_ret, mean_ep_len, losses["kl"],
+                            losses["clip_frac"], losses["policy"], losses["value"],
+                            losses["entropy"], sps, json.dumps(it_terms)])
+            csv_f.flush()
         if writer is not None:
             writer.add_scalar("train/reward", mean_rew, it)
             writer.add_scalar("train/episode_return", mean_ep_ret, it)
@@ -365,21 +620,33 @@ def train_ppo(cfg: PPOConfig):
         # 最优模型（至少完成 100 集后，按最近 100 集平均回报）
         recent = finished_ret[-100:]
         mean_ep_ret_s = float(np.mean(recent)) if len(recent) >= 100 else float("nan")
-        if len(recent) >= 100 and mean_ep_ret_s > best_ep_ret:
+        if is_main and len(recent) >= 100 and mean_ep_ret_s > best_ep_ret:
             best_ep_ret = mean_ep_ret_s
-            torch.save({"model": net.state_dict(), "iter": it, "cfg": asdict(cfg),
-                        "best_ep_ret": best_ep_ret,
-                        "normalizer": {"mean": normalizer.mean.cpu(),
-                                       "var": normalizer.var.cpu(),
-                                       "count": normalizer.count}},
-                       run_dir / "model_best.pt")
+            from ..runtime.checkpoint import save_checkpoint
 
-        if it % cfg.save_every == 0 or it == cfg.max_iterations:
+            save_checkpoint(
+                run_dir / "model_best.pt",
+                net,
+                normalizer,
+                it,
+                asdict(cfg),
+                optimizer=opt,
+                best_ep_ret=best_ep_ret,
+            )
+
+        if is_main and (it % cfg.save_every == 0 or it == cfg.max_iterations):
             ckpt = run_dir / f"model_{it}.pt"
-            torch.save({"model": net.state_dict(), "iter": it, "cfg": asdict(cfg),
-                        "normalizer": {"mean": normalizer.mean.cpu(),
-                                       "var": normalizer.var.cpu(),
-                                       "count": normalizer.count}}, ckpt)
+            from ..runtime.checkpoint import save_checkpoint
+
+            save_checkpoint(
+                ckpt,
+                net,
+                normalizer,
+                it,
+                asdict(cfg),
+                optimizer=opt,
+                best_ep_ret=best_ep_ret,
+            )
             # 只保留最近 3 个 checkpoint
             ckpts = sorted((p for p in run_dir.glob("model_*.pt") if p.stem.split("_")[1].isdigit()),
                            key=lambda p: int(p.stem.split("_")[1]))
@@ -387,8 +654,11 @@ def train_ppo(cfg: PPOConfig):
                 old.unlink(missing_ok=True)
 
     env.close()
-    csv_f.close()
+    if csv_f is not None:
+        csv_f.close()
     if writer is not None:
         writer.close()
+    if distributed:
+        torch_dist.destroy_process_group()
     print(f"[DONE] run dir: {run_dir}", flush=True)
     return str(run_dir)
