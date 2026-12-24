@@ -1,0 +1,2629 @@
+[
+  {
+    "episode": 0,
+    "env_id": 2,
+    "return": -0.644771217187099,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.13558925688266754,
+      "error_anchor_rot": 0.09995312243700027,
+      "error_anchor_lin_vel": 2.097283363342285,
+      "error_anchor_ang_vel": 1.996635913848877,
+      "error_body_pos": 0.0859183818101883,
+      "error_body_rot": 0.5555168390274048,
+      "error_joint_pos": 2.1767513751983643,
+      "error_joint_vel": 43.96691131591797,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9731035232543945,
+      "error_body_ang_vel": 12.214424133300781
+    }
+  },
+  {
+    "episode": 1,
+    "env_id": 12,
+    "return": -0.6845519078997313,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10392065346240997,
+      "error_anchor_rot": 0.15436814725399017,
+      "error_anchor_lin_vel": 1.9294036626815796,
+      "error_anchor_ang_vel": 2.1654367446899414,
+      "error_body_pos": 0.08703844994306564,
+      "error_body_rot": 0.5172922611236572,
+      "error_joint_pos": 1.9190524816513062,
+      "error_joint_vel": 42.48738098144531,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.0213820934295654,
+      "error_body_ang_vel": 11.563148498535156
+    }
+  },
+  {
+    "episode": 2,
+    "env_id": 24,
+    "return": 0.17037161781172472,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0512850396335125,
+      "error_anchor_rot": 0.225197434425354,
+      "error_anchor_lin_vel": 0.674683153629303,
+      "error_anchor_ang_vel": 6.264269828796387,
+      "error_body_pos": 0.054133810102939606,
+      "error_body_rot": 0.4915517270565033,
+      "error_joint_pos": 1.567859172821045,
+      "error_joint_vel": 31.700618743896484,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3229875564575195,
+      "error_body_ang_vel": 11.191414833068848
+    }
+  },
+  {
+    "episode": 3,
+    "env_id": 29,
+    "return": -1.0967331051204177,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07996857166290283,
+      "error_anchor_rot": 0.24973052740097046,
+      "error_anchor_lin_vel": 1.8952536582946777,
+      "error_anchor_ang_vel": 6.124185562133789,
+      "error_body_pos": 0.07058867812156677,
+      "error_body_rot": 0.4189726710319519,
+      "error_joint_pos": 1.6384906768798828,
+      "error_joint_vel": 39.510650634765625,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.90880286693573,
+      "error_body_ang_vel": 10.532310485839844
+    }
+  },
+  {
+    "episode": 4,
+    "env_id": 36,
+    "return": -1.650403690058738,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07129740715026855,
+      "error_anchor_rot": 0.3082294762134552,
+      "error_anchor_lin_vel": 0.8816869258880615,
+      "error_anchor_ang_vel": 5.711357593536377,
+      "error_body_pos": 0.07010049372911453,
+      "error_body_rot": 0.47587472200393677,
+      "error_joint_pos": 1.3796477317810059,
+      "error_joint_vel": 28.01894760131836,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.301233172416687,
+      "error_body_ang_vel": 9.23356819152832
+    }
+  },
+  {
+    "episode": 5,
+    "env_id": 37,
+    "return": -1.2548096628667054,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10568095743656158,
+      "error_anchor_rot": 0.09791576862335205,
+      "error_anchor_lin_vel": 1.9730415344238281,
+      "error_anchor_ang_vel": 3.3973820209503174,
+      "error_body_pos": 0.07979955524206161,
+      "error_body_rot": 0.4516202211380005,
+      "error_joint_pos": 1.8496577739715576,
+      "error_joint_vel": 39.84735107421875,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9569417238235474,
+      "error_body_ang_vel": 9.921764373779297
+    }
+  },
+  {
+    "episode": 6,
+    "env_id": 43,
+    "return": -0.6489252164756181,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05778387933969498,
+      "error_anchor_rot": 0.28647637367248535,
+      "error_anchor_lin_vel": 0.801124095916748,
+      "error_anchor_ang_vel": 5.306604385375977,
+      "error_body_pos": 0.06612877547740936,
+      "error_body_rot": 0.5001076459884644,
+      "error_joint_pos": 1.5067248344421387,
+      "error_joint_vel": 30.3607234954834,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.2671290636062622,
+      "error_body_ang_vel": 9.68883228302002
+    }
+  },
+  {
+    "episode": 7,
+    "env_id": 44,
+    "return": -0.6465838397753032,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11813388019800186,
+      "error_anchor_rot": 0.19430264830589294,
+      "error_anchor_lin_vel": 2.254371404647827,
+      "error_anchor_ang_vel": 2.894219398498535,
+      "error_body_pos": 0.09019649028778076,
+      "error_body_rot": 0.5638677477836609,
+      "error_joint_pos": 2.1662750244140625,
+      "error_joint_vel": 42.44333267211914,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9847677946090698,
+      "error_body_ang_vel": 11.922203063964844
+    }
+  },
+  {
+    "episode": 8,
+    "env_id": 53,
+    "return": -0.619043002262444,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.037408068776130676,
+      "error_anchor_rot": 0.22782279551029205,
+      "error_anchor_lin_vel": 0.6604450941085815,
+      "error_anchor_ang_vel": 6.77861213684082,
+      "error_body_pos": 0.05843266099691391,
+      "error_body_rot": 0.41211944818496704,
+      "error_joint_pos": 1.4649536609649658,
+      "error_joint_vel": 30.63149642944336,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3068443536758423,
+      "error_body_ang_vel": 11.334271430969238
+    }
+  },
+  {
+    "episode": 9,
+    "env_id": 65,
+    "return": -0.23950326260541033,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.13181456923484802,
+      "error_anchor_rot": 0.13757939636707306,
+      "error_anchor_lin_vel": 2.2973055839538574,
+      "error_anchor_ang_vel": 1.3317772150039673,
+      "error_body_pos": 0.08621010184288025,
+      "error_body_rot": 0.4886409044265747,
+      "error_joint_pos": 1.8674993515014648,
+      "error_joint_vel": 41.81385803222656,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.0031869411468506,
+      "error_body_ang_vel": 11.53846263885498
+    }
+  },
+  {
+    "episode": 10,
+    "env_id": 69,
+    "return": -1.4406859615332905,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.04765423387289047,
+      "error_anchor_rot": 0.3382273018360138,
+      "error_anchor_lin_vel": 1.1543947458267212,
+      "error_anchor_ang_vel": 8.145936012268066,
+      "error_body_pos": 0.06273163110017776,
+      "error_body_rot": 0.5462232828140259,
+      "error_joint_pos": 1.5061304569244385,
+      "error_joint_vel": 29.829435348510742,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.424278974533081,
+      "error_body_ang_vel": 11.394649505615234
+    }
+  },
+  {
+    "episode": 11,
+    "env_id": 77,
+    "return": -0.036033388304197445,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.03207109123468399,
+      "error_anchor_rot": 0.2658378481864929,
+      "error_anchor_lin_vel": 0.6921497583389282,
+      "error_anchor_ang_vel": 8.190698623657227,
+      "error_body_pos": 0.055545657873153687,
+      "error_body_rot": 0.5198644995689392,
+      "error_joint_pos": 1.5753728151321411,
+      "error_joint_vel": 29.19982147216797,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3776731491088867,
+      "error_body_ang_vel": 12.21613597869873
+    }
+  },
+  {
+    "episode": 12,
+    "env_id": 81,
+    "return": -0.6482129856937604,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12957242131233215,
+      "error_anchor_rot": 0.1530778557062149,
+      "error_anchor_lin_vel": 2.3470993041992188,
+      "error_anchor_ang_vel": 1.5457314252853394,
+      "error_body_pos": 0.08070792257785797,
+      "error_body_rot": 0.5172613859176636,
+      "error_joint_pos": 1.9659894704818726,
+      "error_joint_vel": 42.34574890136719,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.165916919708252,
+      "error_body_ang_vel": 11.702038764953613
+    }
+  },
+  {
+    "episode": 13,
+    "env_id": 83,
+    "return": -0.2884582755273186,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05318416282534599,
+      "error_anchor_rot": 0.2635464370250702,
+      "error_anchor_lin_vel": 1.2466706037521362,
+      "error_anchor_ang_vel": 4.1822190284729,
+      "error_body_pos": 0.06577038019895554,
+      "error_body_rot": 0.5528674721717834,
+      "error_joint_pos": 1.9792027473449707,
+      "error_joint_vel": 39.542877197265625,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.5883007049560547,
+      "error_body_ang_vel": 12.108203887939453
+    }
+  },
+  {
+    "episode": 14,
+    "env_id": 87,
+    "return": -1.0506152497187031,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0846465528011322,
+      "error_anchor_rot": 0.2794908881187439,
+      "error_anchor_lin_vel": 1.9598873853683472,
+      "error_anchor_ang_vel": 2.7025599479675293,
+      "error_body_pos": 0.08161816745996475,
+      "error_body_rot": 0.5714200139045715,
+      "error_joint_pos": 2.0387120246887207,
+      "error_joint_vel": 43.05445098876953,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.883865475654602,
+      "error_body_ang_vel": 11.854854583740234
+    }
+  },
+  {
+    "episode": 15,
+    "env_id": 94,
+    "return": -0.6464516381859369,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12922528386116028,
+      "error_anchor_rot": 0.1307123750448227,
+      "error_anchor_lin_vel": 2.039100408554077,
+      "error_anchor_ang_vel": 1.9411134719848633,
+      "error_body_pos": 0.08266013115644455,
+      "error_body_rot": 0.5350326895713806,
+      "error_joint_pos": 2.032233715057373,
+      "error_joint_vel": 44.52665328979492,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.057535171508789,
+      "error_body_ang_vel": 12.073888778686523
+    }
+  },
+  {
+    "episode": 16,
+    "env_id": 97,
+    "return": 0.14053789203739253,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11611361801624298,
+      "error_anchor_rot": 0.17266301810741425,
+      "error_anchor_lin_vel": 1.8642055988311768,
+      "error_anchor_ang_vel": 3.682263135910034,
+      "error_body_pos": 0.08427013456821442,
+      "error_body_rot": 0.5692863464355469,
+      "error_joint_pos": 2.073146343231201,
+      "error_joint_vel": 43.1498908996582,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.018287181854248,
+      "error_body_ang_vel": 13.141500473022461
+    }
+  },
+  {
+    "episode": 17,
+    "env_id": 102,
+    "return": -0.24212652648752453,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08986828476190567,
+      "error_anchor_rot": 0.19430780410766602,
+      "error_anchor_lin_vel": 2.0791854858398438,
+      "error_anchor_ang_vel": 2.042966842651367,
+      "error_body_pos": 0.08847837150096893,
+      "error_body_rot": 0.5217061042785645,
+      "error_joint_pos": 1.9519448280334473,
+      "error_joint_vel": 42.489280700683594,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9724974632263184,
+      "error_body_ang_vel": 11.57469367980957
+    }
+  },
+  {
+    "episode": 18,
+    "env_id": 114,
+    "return": -0.6471662428059517,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08344203233718872,
+      "error_anchor_rot": 0.2311541736125946,
+      "error_anchor_lin_vel": 2.4259588718414307,
+      "error_anchor_ang_vel": 2.4956884384155273,
+      "error_body_pos": 0.09217479825019836,
+      "error_body_rot": 0.44927239418029785,
+      "error_joint_pos": 1.8065831661224365,
+      "error_joint_vel": 41.29738235473633,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.1058363914489746,
+      "error_body_ang_vel": 10.299186706542969
+    }
+  },
+  {
+    "episode": 19,
+    "env_id": 115,
+    "return": -1.8624736147663725,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0839686244726181,
+      "error_anchor_rot": 0.2416551113128662,
+      "error_anchor_lin_vel": 1.9409372806549072,
+      "error_anchor_ang_vel": 4.879055023193359,
+      "error_body_pos": 0.07882283627986908,
+      "error_body_rot": 0.4587918519973755,
+      "error_joint_pos": 1.802907943725586,
+      "error_joint_vel": 38.577308654785156,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.901318073272705,
+      "error_body_ang_vel": 11.165385246276855
+    }
+  },
+  {
+    "episode": 20,
+    "env_id": 121,
+    "return": -0.43642757095221896,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0607418529689312,
+      "error_anchor_rot": 0.3367311358451843,
+      "error_anchor_lin_vel": 0.5927119255065918,
+      "error_anchor_ang_vel": 6.909860134124756,
+      "error_body_pos": 0.05508897453546524,
+      "error_body_rot": 0.5140740871429443,
+      "error_joint_pos": 1.5593219995498657,
+      "error_joint_vel": 30.758270263671875,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.303315281867981,
+      "error_body_ang_vel": 11.30130386352539
+    }
+  },
+  {
+    "episode": 21,
+    "env_id": 122,
+    "return": 0.15176802228620634,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1304263025522232,
+      "error_anchor_rot": 0.21652314066886902,
+      "error_anchor_lin_vel": 1.6784415245056152,
+      "error_anchor_ang_vel": 3.2639119625091553,
+      "error_body_pos": 0.08423656225204468,
+      "error_body_rot": 0.524625837802887,
+      "error_joint_pos": 2.017859935760498,
+      "error_joint_vel": 41.58997344970703,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7361376285552979,
+      "error_body_ang_vel": 12.705881118774414
+    }
+  },
+  {
+    "episode": 22,
+    "env_id": 127,
+    "return": -2.037830354340258,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.04511632025241852,
+      "error_anchor_rot": 0.22567149996757507,
+      "error_anchor_lin_vel": 0.6895188689231873,
+      "error_anchor_ang_vel": 5.854153633117676,
+      "error_body_pos": 0.060873039066791534,
+      "error_body_rot": 0.44156402349472046,
+      "error_joint_pos": 1.3645398616790771,
+      "error_joint_vel": 28.159374237060547,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3174540996551514,
+      "error_body_ang_vel": 9.858766555786133
+    }
+  },
+  {
+    "episode": 23,
+    "env_id": 136,
+    "return": -0.6647921208150365,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0896637886762619,
+      "error_anchor_rot": 0.2378113865852356,
+      "error_anchor_lin_vel": 1.680321216583252,
+      "error_anchor_ang_vel": 3.5964629650115967,
+      "error_body_pos": 0.08068546652793884,
+      "error_body_rot": 0.47554945945739746,
+      "error_joint_pos": 1.7637572288513184,
+      "error_joint_vel": 37.144073486328125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8472230434417725,
+      "error_body_ang_vel": 11.167401313781738
+    }
+  },
+  {
+    "episode": 24,
+    "env_id": 140,
+    "return": -0.6668448401301248,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1328236162662506,
+      "error_anchor_rot": 0.1763961762189865,
+      "error_anchor_lin_vel": 2.077662229537964,
+      "error_anchor_ang_vel": 2.875622272491455,
+      "error_body_pos": 0.084539495408535,
+      "error_body_rot": 0.5450682640075684,
+      "error_joint_pos": 2.082793712615967,
+      "error_joint_vel": 41.78705596923828,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.0253195762634277,
+      "error_body_ang_vel": 12.011484146118164
+    }
+  },
+  {
+    "episode": 25,
+    "env_id": 154,
+    "return": 0.14333332613446714,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08499553799629211,
+      "error_anchor_rot": 0.14938297867774963,
+      "error_anchor_lin_vel": 2.2128913402557373,
+      "error_anchor_ang_vel": 2.4385883808135986,
+      "error_body_pos": 0.08407538384199142,
+      "error_body_rot": 0.5470985174179077,
+      "error_joint_pos": 2.133058786392212,
+      "error_joint_vel": 44.22314453125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.106410026550293,
+      "error_body_ang_vel": 12.250296592712402
+    }
+  },
+  {
+    "episode": 26,
+    "env_id": 155,
+    "return": -0.6488816193177627,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08331112563610077,
+      "error_anchor_rot": 0.09260127693414688,
+      "error_anchor_lin_vel": 1.9008145332336426,
+      "error_anchor_ang_vel": 2.171717405319214,
+      "error_body_pos": 0.08325805515050888,
+      "error_body_rot": 0.5341593027114868,
+      "error_joint_pos": 2.0470452308654785,
+      "error_joint_vel": 39.96946716308594,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7675273418426514,
+      "error_body_ang_vel": 10.974698066711426
+    }
+  },
+  {
+    "episode": 27,
+    "env_id": 165,
+    "return": -0.6300839325058405,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06996572762727737,
+      "error_anchor_rot": 0.25834351778030396,
+      "error_anchor_lin_vel": 1.0041838884353638,
+      "error_anchor_ang_vel": 7.045500755310059,
+      "error_body_pos": 0.061301685869693756,
+      "error_body_rot": 0.4862803816795349,
+      "error_joint_pos": 1.568759799003601,
+      "error_joint_vel": 29.46248435974121,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3737901449203491,
+      "error_body_ang_vel": 10.550585746765137
+    }
+  },
+  {
+    "episode": 28,
+    "env_id": 178,
+    "return": 0.1047740249990719,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.04783342033624649,
+      "error_anchor_rot": 0.36487141251564026,
+      "error_anchor_lin_vel": 1.6931897401809692,
+      "error_anchor_ang_vel": 5.377289772033691,
+      "error_body_pos": 0.07495924830436707,
+      "error_body_rot": 0.5786467790603638,
+      "error_joint_pos": 2.131133794784546,
+      "error_joint_vel": 43.926517486572266,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8012633323669434,
+      "error_body_ang_vel": 13.19437313079834
+    }
+  },
+  {
+    "episode": 29,
+    "env_id": 182,
+    "return": -0.6656704372780045,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10909052193164825,
+      "error_anchor_rot": 0.2899302542209625,
+      "error_anchor_lin_vel": 2.319976806640625,
+      "error_anchor_ang_vel": 5.273737907409668,
+      "error_body_pos": 0.08458878099918365,
+      "error_body_rot": 0.47058457136154175,
+      "error_joint_pos": 1.901558756828308,
+      "error_joint_vel": 41.944313049316406,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.0766382217407227,
+      "error_body_ang_vel": 11.428532600402832
+    }
+  },
+  {
+    "episode": 30,
+    "env_id": 200,
+    "return": -0.6511843630036367,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.13927459716796875,
+      "error_anchor_rot": 0.1658419966697693,
+      "error_anchor_lin_vel": 1.9942665100097656,
+      "error_anchor_ang_vel": 3.0542819499969482,
+      "error_body_pos": 0.08634044229984283,
+      "error_body_rot": 0.5282621383666992,
+      "error_joint_pos": 2.04293155670166,
+      "error_joint_vel": 45.24384689331055,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9162417650222778,
+      "error_body_ang_vel": 13.085923194885254
+    }
+  },
+  {
+    "episode": 31,
+    "env_id": 207,
+    "return": -0.6439401251326444,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10835553705692291,
+      "error_anchor_rot": 0.15663643181324005,
+      "error_anchor_lin_vel": 2.419217109680176,
+      "error_anchor_ang_vel": 3.0720572471618652,
+      "error_body_pos": 0.08335332572460175,
+      "error_body_rot": 0.43257421255111694,
+      "error_joint_pos": 1.7644668817520142,
+      "error_joint_vel": 39.99269104003906,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.057582378387451,
+      "error_body_ang_vel": 10.08065128326416
+    }
+  },
+  {
+    "episode": 32,
+    "env_id": 223,
+    "return": -0.830463284644793,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05202635005116463,
+      "error_anchor_rot": 0.2752911448478699,
+      "error_anchor_lin_vel": 0.8872863054275513,
+      "error_anchor_ang_vel": 6.0565032958984375,
+      "error_body_pos": 0.06307536363601685,
+      "error_body_rot": 0.45401787757873535,
+      "error_joint_pos": 1.5270330905914307,
+      "error_joint_vel": 31.921142578125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.4731223583221436,
+      "error_body_ang_vel": 10.207980155944824
+    }
+  },
+  {
+    "episode": 33,
+    "env_id": 231,
+    "return": -0.4472248162951473,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12037098407745361,
+      "error_anchor_rot": 0.19772139191627502,
+      "error_anchor_lin_vel": 2.191174030303955,
+      "error_anchor_ang_vel": 3.6605172157287598,
+      "error_body_pos": 0.07870104908943176,
+      "error_body_rot": 0.41833221912384033,
+      "error_joint_pos": 1.72903311252594,
+      "error_joint_vel": 40.51870346069336,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.1208229064941406,
+      "error_body_ang_vel": 9.532910346984863
+    }
+  },
+  {
+    "episode": 34,
+    "env_id": 240,
+    "return": -0.8708999634941392,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.09949342906475067,
+      "error_anchor_rot": 0.21876341104507446,
+      "error_anchor_lin_vel": 2.0745463371276855,
+      "error_anchor_ang_vel": 4.802302360534668,
+      "error_body_pos": 0.08360462635755539,
+      "error_body_rot": 0.4559500217437744,
+      "error_joint_pos": 1.7647855281829834,
+      "error_joint_vel": 41.29971694946289,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.145930767059326,
+      "error_body_ang_vel": 10.587804794311523
+    }
+  },
+  {
+    "episode": 35,
+    "env_id": 243,
+    "return": -0.2728308415344145,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.140803724527359,
+      "error_anchor_rot": 0.23498235642910004,
+      "error_anchor_lin_vel": 2.300527572631836,
+      "error_anchor_ang_vel": 1.9205436706542969,
+      "error_body_pos": 0.0858427882194519,
+      "error_body_rot": 0.5210408568382263,
+      "error_joint_pos": 1.9521445035934448,
+      "error_joint_vel": 40.00386428833008,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.0276594161987305,
+      "error_body_ang_vel": 10.96990966796875
+    }
+  },
+  {
+    "episode": 36,
+    "env_id": 253,
+    "return": -0.45918791262624836,
+    "length": 4,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07266631722450256,
+      "error_anchor_rot": 0.12479555606842041,
+      "error_anchor_lin_vel": 2.0245795249938965,
+      "error_anchor_ang_vel": 1.590080976486206,
+      "error_body_pos": 0.08265054225921631,
+      "error_body_rot": 0.49450114369392395,
+      "error_joint_pos": 1.8889338970184326,
+      "error_joint_vel": 41.12416076660156,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.0833333283662796,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9943073987960815,
+      "error_body_ang_vel": 11.492144584655762
+    }
+  },
+  {
+    "episode": 37,
+    "env_id": 4,
+    "return": -0.3797143429646894,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.03874475359916687,
+      "error_anchor_rot": 0.31102166175842283,
+      "error_anchor_lin_vel": 0.5979566097259521,
+      "error_anchor_ang_vel": 6.26520004272461,
+      "error_body_pos": 0.05969030261039734,
+      "error_body_rot": 0.5194350242614746,
+      "error_joint_pos": 1.798091506958008,
+      "error_joint_vel": 26.263400268554687,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.0826530456542969,
+      "error_body_ang_vel": 9.739330291748047
+    }
+  },
+  {
+    "episode": 38,
+    "env_id": 18,
+    "return": 0.13351900444548193,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08945748805999756,
+      "error_anchor_rot": 0.24866347312927245,
+      "error_anchor_lin_vel": 1.633845901489258,
+      "error_anchor_ang_vel": 5.477316284179688,
+      "error_body_pos": 0.07821965217590332,
+      "error_body_rot": 0.5712818622589111,
+      "error_joint_pos": 2.262736701965332,
+      "error_joint_vel": 37.449530029296874,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7333337783813476,
+      "error_body_ang_vel": 11.069068908691406
+    }
+  },
+  {
+    "episode": 39,
+    "env_id": 22,
+    "return": -0.6305224449606612,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1220855474472046,
+      "error_anchor_rot": 0.13283064365386962,
+      "error_anchor_lin_vel": 1.5038932800292968,
+      "error_anchor_ang_vel": 2.495601272583008,
+      "error_body_pos": 0.10019048452377319,
+      "error_body_rot": 0.5705924510955811,
+      "error_joint_pos": 2.1745895385742187,
+      "error_joint_vel": 36.48597717285156,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.751519012451172,
+      "error_body_ang_vel": 10.276070404052735
+    }
+  },
+  {
+    "episode": 40,
+    "env_id": 26,
+    "return": -2.7846487102833635,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.058088827133178714,
+      "error_anchor_rot": 0.2749601364135742,
+      "error_anchor_lin_vel": 0.8388063430786132,
+      "error_anchor_ang_vel": 6.438076782226562,
+      "error_body_pos": 0.06061546802520752,
+      "error_body_rot": 0.5171059131622314,
+      "error_joint_pos": 1.6684684753417969,
+      "error_joint_vel": 27.52918395996094,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.2311996459960937,
+      "error_body_ang_vel": 10.075246429443359
+    }
+  },
+  {
+    "episode": 41,
+    "env_id": 31,
+    "return": -1.8774200620828196,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12213102579116822,
+      "error_anchor_rot": 0.3858048677444458,
+      "error_anchor_lin_vel": 2.219924545288086,
+      "error_anchor_ang_vel": 5.1345466613769535,
+      "error_body_pos": 0.10450401306152343,
+      "error_body_rot": 0.5712949752807617,
+      "error_joint_pos": 2.1793281555175783,
+      "error_joint_vel": 40.36599426269531,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.075800323486328,
+      "error_body_ang_vel": 10.55643081665039
+    }
+  },
+  {
+    "episode": 42,
+    "env_id": 33,
+    "return": -1.4596035010363266,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.09564611315727234,
+      "error_anchor_rot": 0.20616705417633058,
+      "error_anchor_lin_vel": 2.075425720214844,
+      "error_anchor_ang_vel": 3.2923095703125,
+      "error_body_pos": 0.09692705273628235,
+      "error_body_rot": 0.5369007110595703,
+      "error_joint_pos": 2.1439964294433596,
+      "error_joint_vel": 37.43595581054687,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8887046813964843,
+      "error_body_ang_vel": 9.69927978515625
+    }
+  },
+  {
+    "episode": 43,
+    "env_id": 47,
+    "return": -0.42745135870791273,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1106492042541504,
+      "error_anchor_rot": 0.17379847764968873,
+      "error_anchor_lin_vel": 2.1027500152587892,
+      "error_anchor_ang_vel": 2.912898063659668,
+      "error_body_pos": 0.09235461950302123,
+      "error_body_rot": 0.6141188621520997,
+      "error_joint_pos": 2.3464178085327148,
+      "error_joint_vel": 37.68787536621094,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9297279357910155,
+      "error_body_ang_vel": 11.12213134765625
+    }
+  },
+  {
+    "episode": 44,
+    "env_id": 52,
+    "return": -1.074730361123784,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07723649144172669,
+      "error_anchor_rot": 0.2236097574234009,
+      "error_anchor_lin_vel": 1.7438886642456055,
+      "error_anchor_ang_vel": 4.676691055297852,
+      "error_body_pos": 0.09055825471878051,
+      "error_body_rot": 0.4816403388977051,
+      "error_joint_pos": 1.9158395767211913,
+      "error_joint_vel": 36.906134033203124,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7463075637817382,
+      "error_body_ang_vel": 8.95895004272461
+    }
+  },
+  {
+    "episode": 45,
+    "env_id": 57,
+    "return": 0.18150312893013165,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08922382593154907,
+      "error_anchor_rot": 0.13246583938598633,
+      "error_anchor_lin_vel": 1.4210494041442872,
+      "error_anchor_ang_vel": 4.597249603271484,
+      "error_body_pos": 0.09101799726486207,
+      "error_body_rot": 0.6069604396820069,
+      "error_joint_pos": 2.4201560974121095,
+      "error_joint_vel": 36.60831298828125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.637709617614746,
+      "error_body_ang_vel": 10.770693969726562
+    }
+  },
+  {
+    "episode": 46,
+    "env_id": 66,
+    "return": -2.234849212334666,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10406608581542968,
+      "error_anchor_rot": 0.21877236366271974,
+      "error_anchor_lin_vel": 1.9198492050170899,
+      "error_anchor_ang_vel": 4.891917037963867,
+      "error_body_pos": 0.10031193494796753,
+      "error_body_rot": 0.5406361103057862,
+      "error_joint_pos": 2.135928726196289,
+      "error_joint_vel": 39.318380737304686,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9487953186035156,
+      "error_body_ang_vel": 10.724000549316406
+    }
+  },
+  {
+    "episode": 47,
+    "env_id": 75,
+    "return": -1.6009106838318985,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.09074493050575257,
+      "error_anchor_rot": 0.3966437101364136,
+      "error_anchor_lin_vel": 1.1029012680053711,
+      "error_anchor_ang_vel": 6.001822662353516,
+      "error_body_pos": 0.07256244421005249,
+      "error_body_rot": 0.5777007102966308,
+      "error_joint_pos": 1.6342008590698243,
+      "error_joint_vel": 26.080902099609375,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.2479729652404785,
+      "error_body_ang_vel": 9.212824249267578
+    }
+  },
+  {
+    "episode": 48,
+    "env_id": 100,
+    "return": -1.8126098098509829,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1119185209274292,
+      "error_anchor_rot": 0.16020263433456422,
+      "error_anchor_lin_vel": 1.8990673065185546,
+      "error_anchor_ang_vel": 4.02277946472168,
+      "error_body_pos": 0.09332308769226075,
+      "error_body_rot": 0.49995765686035154,
+      "error_joint_pos": 2.004998779296875,
+      "error_joint_vel": 35.685671997070315,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.852224349975586,
+      "error_body_ang_vel": 9.153524780273438
+    }
+  },
+  {
+    "episode": 49,
+    "env_id": 101,
+    "return": 0.09172492188372416,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07115421295166016,
+      "error_anchor_rot": 0.24235219955444337,
+      "error_anchor_lin_vel": 1.8242763519287108,
+      "error_anchor_ang_vel": 4.17571792602539,
+      "error_body_pos": 0.07076793909072876,
+      "error_body_rot": 0.6111923694610596,
+      "error_joint_pos": 2.2497879028320313,
+      "error_joint_vel": 35.18833618164062,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7894901275634765,
+      "error_body_ang_vel": 11.29117660522461
+    }
+  },
+  {
+    "episode": 50,
+    "env_id": 105,
+    "return": -2.7828299785614945,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05332694053649902,
+      "error_anchor_rot": 0.31584887504577636,
+      "error_anchor_lin_vel": 0.7482149124145507,
+      "error_anchor_ang_vel": 4.5333507537841795,
+      "error_body_pos": 0.06639971137046814,
+      "error_body_rot": 0.5013842582702637,
+      "error_joint_pos": 1.6166545867919921,
+      "error_joint_vel": 27.969573974609375,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.0958035469055176,
+      "error_body_ang_vel": 8.959026336669922
+    }
+  },
+  {
+    "episode": 51,
+    "env_id": 107,
+    "return": -1.9963887271596832,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0697176456451416,
+      "error_anchor_rot": 0.33951127529144287,
+      "error_anchor_lin_vel": 0.7988972663879395,
+      "error_anchor_ang_vel": 6.885537719726562,
+      "error_body_pos": 0.07075890898704529,
+      "error_body_rot": 0.5271208763122559,
+      "error_joint_pos": 1.498830223083496,
+      "error_joint_vel": 25.5610595703125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.2891098976135253,
+      "error_body_ang_vel": 9.985792541503907
+    }
+  },
+  {
+    "episode": 52,
+    "env_id": 110,
+    "return": -0.8162636980850948,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.09585171937942505,
+      "error_anchor_rot": 0.24814770221710206,
+      "error_anchor_lin_vel": 1.058755588531494,
+      "error_anchor_ang_vel": 6.303001403808594,
+      "error_body_pos": 0.07190046310424805,
+      "error_body_rot": 0.5277316093444824,
+      "error_joint_pos": 1.7120458602905273,
+      "error_joint_vel": 27.93773498535156,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3224497795104981,
+      "error_body_ang_vel": 8.754264068603515
+    }
+  },
+  {
+    "episode": 53,
+    "env_id": 117,
+    "return": -0.6111571485089371,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11275192499160766,
+      "error_anchor_rot": 0.14063773155212403,
+      "error_anchor_lin_vel": 1.8069128036499023,
+      "error_anchor_ang_vel": 3.005678176879883,
+      "error_body_pos": 0.09742807149887085,
+      "error_body_rot": 0.6003710269927979,
+      "error_joint_pos": 2.3899490356445314,
+      "error_joint_vel": 36.17147216796875,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7964765548706054,
+      "error_body_ang_vel": 9.906211853027344
+    }
+  },
+  {
+    "episode": 54,
+    "env_id": 137,
+    "return": -0.6110617982922122,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06764936447143555,
+      "error_anchor_rot": 0.20193076133728027,
+      "error_anchor_lin_vel": 1.5262962341308595,
+      "error_anchor_ang_vel": 2.577159118652344,
+      "error_body_pos": 0.0958620548248291,
+      "error_body_rot": 0.5824894428253173,
+      "error_joint_pos": 2.2681880950927735,
+      "error_joint_vel": 35.300167846679685,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.5288701057434082,
+      "error_body_ang_vel": 10.134374237060547
+    }
+  },
+  {
+    "episode": 55,
+    "env_id": 146,
+    "return": -0.6323719023203012,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.135817289352417,
+      "error_anchor_rot": 0.27237367630004883,
+      "error_anchor_lin_vel": 1.6669839859008788,
+      "error_anchor_ang_vel": 3.2788509368896483,
+      "error_body_pos": 0.10106875896453857,
+      "error_body_rot": 0.6550179958343506,
+      "error_joint_pos": 2.556928253173828,
+      "error_joint_vel": 38.732827758789064,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7415489196777343,
+      "error_body_ang_vel": 10.786820983886718
+    }
+  },
+  {
+    "episode": 56,
+    "env_id": 162,
+    "return": -0.6681096435058862,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06681544780731201,
+      "error_anchor_rot": 0.20763137340545654,
+      "error_anchor_lin_vel": 1.2968122482299804,
+      "error_anchor_ang_vel": 4.125924682617187,
+      "error_body_pos": 0.07703677415847779,
+      "error_body_rot": 0.5785835266113282,
+      "error_joint_pos": 2.249138069152832,
+      "error_joint_vel": 34.37801818847656,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3695730209350585,
+      "error_body_ang_vel": 9.936990356445312
+    }
+  },
+  {
+    "episode": 57,
+    "env_id": 163,
+    "return": -1.4198205027496442,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.113948392868042,
+      "error_anchor_rot": 0.11828606128692627,
+      "error_anchor_lin_vel": 1.92100830078125,
+      "error_anchor_ang_vel": 3.6563697814941407,
+      "error_body_pos": 0.09677684903144837,
+      "error_body_rot": 0.621422004699707,
+      "error_joint_pos": 2.3211606979370116,
+      "error_joint_vel": 36.85271301269531,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.893531036376953,
+      "error_body_ang_vel": 10.122261047363281
+    }
+  },
+  {
+    "episode": 58,
+    "env_id": 170,
+    "return": 0.0804654635139741,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10094287395477294,
+      "error_anchor_rot": 0.3884072542190552,
+      "error_anchor_lin_vel": 1.3337821006774901,
+      "error_anchor_ang_vel": 5.140615844726563,
+      "error_body_pos": 0.06918283700942993,
+      "error_body_rot": 0.5957121849060059,
+      "error_joint_pos": 2.209280014038086,
+      "error_joint_vel": 36.40904235839844,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.3909072875976562,
+      "error_body_ang_vel": 10.338140869140625
+    }
+  },
+  {
+    "episode": 59,
+    "env_id": 173,
+    "return": 0.1298682815120351,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10465390682220459,
+      "error_anchor_rot": 0.3799965143203735,
+      "error_anchor_lin_vel": 1.5231949806213378,
+      "error_anchor_ang_vel": 5.133645629882812,
+      "error_body_pos": 0.0806159496307373,
+      "error_body_rot": 0.5545916557312012,
+      "error_joint_pos": 2.1829030990600584,
+      "error_joint_vel": 36.88767700195312,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.6391841888427734,
+      "error_body_ang_vel": 11.569742584228516
+    }
+  },
+  {
+    "episode": 60,
+    "env_id": 176,
+    "return": -1.0354899719241075,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.14177697896957397,
+      "error_anchor_rot": 0.18809957504272462,
+      "error_anchor_lin_vel": 2.2474136352539062,
+      "error_anchor_ang_vel": 3.552880859375,
+      "error_body_pos": 0.10597937107086182,
+      "error_body_rot": 0.5240265846252441,
+      "error_joint_pos": 2.126815986633301,
+      "error_joint_vel": 37.77909851074219,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.039174461364746,
+      "error_body_ang_vel": 9.296256256103515
+    }
+  },
+  {
+    "episode": 61,
+    "env_id": 184,
+    "return": -0.4819245735707227,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11384811401367187,
+      "error_anchor_rot": 0.17056193351745605,
+      "error_anchor_lin_vel": 2.419057083129883,
+      "error_anchor_ang_vel": 3.4447299957275392,
+      "error_body_pos": 0.10627784729003906,
+      "error_body_rot": 0.5779594898223877,
+      "error_joint_pos": 2.0829374313354494,
+      "error_joint_vel": 39.59814453125,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.2551074981689454,
+      "error_body_ang_vel": 9.709506225585937
+    }
+  },
+  {
+    "episode": 62,
+    "env_id": 185,
+    "return": -0.6052236057294067,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1064233660697937,
+      "error_anchor_rot": 0.06912335753440857,
+      "error_anchor_lin_vel": 1.8175731658935548,
+      "error_anchor_ang_vel": 2.4508060455322265,
+      "error_body_pos": 0.10172368288040161,
+      "error_body_rot": 0.59873046875,
+      "error_joint_pos": 2.3843555450439453,
+      "error_joint_vel": 37.945559692382815,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8618482589721679,
+      "error_body_ang_vel": 10.171959686279298
+    }
+  },
+  {
+    "episode": 63,
+    "env_id": 186,
+    "return": -0.6091199147049338,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12858277559280396,
+      "error_anchor_rot": 0.12497682571411133,
+      "error_anchor_lin_vel": 2.0079837799072267,
+      "error_anchor_ang_vel": 2.1571773529052733,
+      "error_body_pos": 0.09950631856918335,
+      "error_body_rot": 0.6454500198364258,
+      "error_joint_pos": 2.4354843139648437,
+      "error_joint_vel": 38.05344848632812,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9004657745361329,
+      "error_body_ang_vel": 10.521098327636718
+    }
+  },
+  {
+    "episode": 64,
+    "env_id": 201,
+    "return": -0.812691894650925,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0745162844657898,
+      "error_anchor_rot": 0.26169021129608155,
+      "error_anchor_lin_vel": 1.6829927444458008,
+      "error_anchor_ang_vel": 3.0106023788452148,
+      "error_body_pos": 0.10185539722442627,
+      "error_body_rot": 0.6029566287994385,
+      "error_joint_pos": 2.325276565551758,
+      "error_joint_vel": 37.30719909667969,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7833847045898437,
+      "error_body_ang_vel": 10.177166748046876
+    }
+  },
+  {
+    "episode": 65,
+    "env_id": 203,
+    "return": -1.0626906652996695,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.15561461448669434,
+      "error_anchor_rot": 0.14342098236083983,
+      "error_anchor_lin_vel": 2.5174707412719726,
+      "error_anchor_ang_vel": 3.4210430145263673,
+      "error_body_pos": 0.10764697790145875,
+      "error_body_rot": 0.5301519393920898,
+      "error_joint_pos": 2.1532779693603517,
+      "error_joint_vel": 40.379818725585935,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.272142791748047,
+      "error_body_ang_vel": 9.931412506103516
+    }
+  },
+  {
+    "episode": 66,
+    "env_id": 212,
+    "return": -1.635040482207387,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10353198051452636,
+      "error_anchor_rot": 0.17498916387557983,
+      "error_anchor_lin_vel": 2.2123178482055663,
+      "error_anchor_ang_vel": 4.873496246337891,
+      "error_body_pos": 0.10129640102386475,
+      "error_body_rot": 0.4984579086303711,
+      "error_joint_pos": 1.9429754257202148,
+      "error_joint_vel": 37.332699584960935,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 2.1517486572265625,
+      "error_body_ang_vel": 9.082018280029297
+    }
+  },
+  {
+    "episode": 67,
+    "env_id": 219,
+    "return": 0.22382205269695987,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0458787739276886,
+      "error_anchor_rot": 0.2405017375946045,
+      "error_anchor_lin_vel": 0.5860812664031982,
+      "error_anchor_ang_vel": 6.110884475708008,
+      "error_body_pos": 0.05077475905418396,
+      "error_body_rot": 0.48770570755004883,
+      "error_joint_pos": 1.7028377532958985,
+      "error_joint_vel": 27.398910522460938,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.0929001808166503,
+      "error_body_ang_vel": 10.149433898925782
+    }
+  },
+  {
+    "episode": 68,
+    "env_id": 224,
+    "return": -0.24824067449662834,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10369094610214233,
+      "error_anchor_rot": 0.12614604234695434,
+      "error_anchor_lin_vel": 2.12783145904541,
+      "error_anchor_ang_vel": 3.6464298248291014,
+      "error_body_pos": 0.09470134973526001,
+      "error_body_rot": 0.567812156677246,
+      "error_joint_pos": 2.119837760925293,
+      "error_joint_vel": 36.58937377929688,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.9987586975097655,
+      "error_body_ang_vel": 10.271356201171875
+    }
+  },
+  {
+    "episode": 69,
+    "env_id": 229,
+    "return": -0.8474931631208165,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11724585294723511,
+      "error_anchor_rot": 0.22120943069458007,
+      "error_anchor_lin_vel": 1.5392471313476563,
+      "error_anchor_ang_vel": 3.4023223876953126,
+      "error_body_pos": 0.09962660670280457,
+      "error_body_rot": 0.6192363739013672,
+      "error_joint_pos": 2.2200176239013674,
+      "error_joint_vel": 37.01407165527344,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8002132415771483,
+      "error_body_ang_vel": 11.701759338378906
+    }
+  },
+  {
+    "episode": 70,
+    "env_id": 233,
+    "return": -1.8654217054718174,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.11751970052719116,
+      "error_anchor_rot": 0.18766725063323975,
+      "error_anchor_lin_vel": 1.8747526168823243,
+      "error_anchor_ang_vel": 3.5960025787353516,
+      "error_body_pos": 0.09634836912155151,
+      "error_body_rot": 0.48441252708435056,
+      "error_joint_pos": 1.8178062438964844,
+      "error_joint_vel": 34.225320434570314,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.8009624481201172,
+      "error_body_ang_vel": 9.535704803466796
+    }
+  },
+  {
+    "episode": 71,
+    "env_id": 235,
+    "return": -1.1965471861185506,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05757710337638855,
+      "error_anchor_rot": 0.32308981418609617,
+      "error_anchor_lin_vel": 0.62711501121521,
+      "error_anchor_ang_vel": 6.42382583618164,
+      "error_body_pos": 0.07095208168029785,
+      "error_body_rot": 0.58389253616333,
+      "error_joint_pos": 1.7992534637451172,
+      "error_joint_vel": 26.875045776367188,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.2329108238220214,
+      "error_body_ang_vel": 10.114363861083984
+    }
+  },
+  {
+    "episode": 72,
+    "env_id": 242,
+    "return": -1.2514888858713675,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10199050903320313,
+      "error_anchor_rot": 0.2061065673828125,
+      "error_anchor_lin_vel": 1.6412639617919922,
+      "error_anchor_ang_vel": 3.7289188385009764,
+      "error_body_pos": 0.0973549723625183,
+      "error_body_rot": 0.5811777591705323,
+      "error_joint_pos": 2.2000701904296873,
+      "error_joint_vel": 36.85706787109375,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7390750885009765,
+      "error_body_ang_vel": 10.309375762939453
+    }
+  },
+  {
+    "episode": 73,
+    "env_id": 245,
+    "return": -0.2416978400451626,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1496574878692627,
+      "error_anchor_rot": 0.28711786270141604,
+      "error_anchor_lin_vel": 2.0133102416992186,
+      "error_anchor_ang_vel": 3.6662063598632812,
+      "error_body_pos": 0.0907509982585907,
+      "error_body_rot": 0.634410285949707,
+      "error_joint_pos": 2.3581905364990234,
+      "error_joint_vel": 36.92445678710938,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.856949234008789,
+      "error_body_ang_vel": 11.3984619140625
+    }
+  },
+  {
+    "episode": 74,
+    "env_id": 255,
+    "return": 0.18119147331742624,
+    "length": 5,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.12021338939666748,
+      "error_anchor_rot": 0.1899929165840149,
+      "error_anchor_lin_vel": 1.5944883346557617,
+      "error_anchor_ang_vel": 3.6731128692626953,
+      "error_body_pos": 0.08846510648727417,
+      "error_body_rot": 0.5912686347961426,
+      "error_joint_pos": 2.2683855056762696,
+      "error_joint_vel": 36.492288208007814,
+      "sampling_entropy": 1.0,
+      "sampling_top1_prob": 0.08333332538604736,
+      "sampling_top1_bin": 0.0,
+      "error_body_lin_vel": 1.7529535293579102,
+      "error_body_ang_vel": 10.657138061523437
+    }
+  },
+  {
+    "episode": 75,
+    "env_id": 45,
+    "return": -1.4135122411535122,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.113660862048467,
+      "error_anchor_rot": 0.3392610549926758,
+      "error_anchor_lin_vel": 1.73537810643514,
+      "error_anchor_ang_vel": 4.076715151468913,
+      "error_body_pos": 0.1020628809928894,
+      "error_body_rot": 0.5296440124511719,
+      "error_joint_pos": 1.992857297261556,
+      "error_joint_vel": 33.091687520345054,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.7695027987162273,
+      "error_body_ang_vel": 8.712830861409506
+    }
+  },
+  {
+    "episode": 76,
+    "env_id": 54,
+    "return": 0.21308904287434416,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.093009352684021,
+      "error_anchor_rot": 0.16069931785265604,
+      "error_anchor_lin_vel": 1.7963727315266926,
+      "error_anchor_ang_vel": 4.093798319498698,
+      "error_body_pos": 0.097775399684906,
+      "error_body_rot": 0.6608696778615316,
+      "error_joint_pos": 2.6101150512695312,
+      "error_joint_vel": 33.64289855957031,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.6993597348531086,
+      "error_body_ang_vel": 10.10963249206543
+    }
+  },
+  {
+    "episode": 77,
+    "env_id": 56,
+    "return": -0.5399806032655761,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.04664038121700287,
+      "error_anchor_rot": 0.23201791445414224,
+      "error_anchor_lin_vel": 0.6321698427200317,
+      "error_anchor_ang_vel": 5.129596710205078,
+      "error_body_pos": 0.0543434868256251,
+      "error_body_rot": 0.4967281421025594,
+      "error_joint_pos": 1.8034415245056152,
+      "error_joint_vel": 22.65625,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.0439318021138508,
+      "error_body_ang_vel": 8.365351994832357
+    }
+  },
+  {
+    "episode": 78,
+    "env_id": 59,
+    "return": 0.1162489036637453,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10228521625200908,
+      "error_anchor_rot": 0.3114086985588074,
+      "error_anchor_lin_vel": 1.3501736323038738,
+      "error_anchor_ang_vel": 5.223684628804524,
+      "error_body_pos": 0.07873619596163432,
+      "error_body_rot": 0.6232849756876627,
+      "error_joint_pos": 2.4762984911600747,
+      "error_joint_vel": 32.72934214274088,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.4054829279581706,
+      "error_body_ang_vel": 10.581145604451498
+    }
+  },
+  {
+    "episode": 79,
+    "env_id": 85,
+    "return": 0.0943846515729092,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0771419107913971,
+      "error_anchor_rot": 0.21964861949284872,
+      "error_anchor_lin_vel": 1.212309201558431,
+      "error_anchor_ang_vel": 4.747202237447103,
+      "error_body_pos": 0.07325589656829834,
+      "error_body_rot": 0.6252645254135132,
+      "error_joint_pos": 2.430501937866211,
+      "error_joint_vel": 31.201390584309895,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.3345239957173665,
+      "error_body_ang_vel": 8.916388193766275
+    }
+  },
+  {
+    "episode": 80,
+    "env_id": 86,
+    "return": -0.5286834336584434,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05484861135482788,
+      "error_anchor_rot": 0.2660042444864909,
+      "error_anchor_lin_vel": 0.7222215334574381,
+      "error_anchor_ang_vel": 3.8057886759440103,
+      "error_body_pos": 0.06319084266821544,
+      "error_body_rot": 0.5735361178716024,
+      "error_joint_pos": 1.8965061505635579,
+      "error_joint_vel": 23.96026611328125,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 0.9534130096435547,
+      "error_body_ang_vel": 7.874624252319336
+    }
+  },
+  {
+    "episode": 81,
+    "env_id": 111,
+    "return": 0.22294803813383623,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07572613159815471,
+      "error_anchor_rot": 0.27060335874557495,
+      "error_anchor_lin_vel": 1.291664679845174,
+      "error_anchor_ang_vel": 4.638079325358073,
+      "error_body_pos": 0.09656778971354167,
+      "error_body_rot": 0.6402436097462972,
+      "error_joint_pos": 2.5630542437235513,
+      "error_joint_vel": 31.933987935384113,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.5050799051920574,
+      "error_body_ang_vel": 10.185979207356771
+    }
+  },
+  {
+    "episode": 82,
+    "env_id": 166,
+    "return": -1.578696543816477,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06599882245063782,
+      "error_anchor_rot": 0.30071524779001874,
+      "error_anchor_lin_vel": 0.9494426250457764,
+      "error_anchor_ang_vel": 5.244290669759114,
+      "error_body_pos": 0.08327580491701762,
+      "error_body_rot": 0.5684487819671631,
+      "error_joint_pos": 1.9384754498799641,
+      "error_joint_vel": 24.750689188639324,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.2508266766866047,
+      "error_body_ang_vel": 7.649583180745442
+    }
+  },
+  {
+    "episode": 83,
+    "env_id": 174,
+    "return": -3.8033085665665567,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08592422803243001,
+      "error_anchor_rot": 0.36866021156311035,
+      "error_anchor_lin_vel": 1.1967564423878987,
+      "error_anchor_ang_vel": 3.428373654683431,
+      "error_body_pos": 0.09007142980893452,
+      "error_body_rot": 0.47056448459625244,
+      "error_joint_pos": 1.7503830591837566,
+      "error_joint_vel": 22.67956797281901,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.3166320323944092,
+      "error_body_ang_vel": 6.595278422037761
+    }
+  },
+  {
+    "episode": 84,
+    "env_id": 191,
+    "return": -0.8081789605785161,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1711025834083557,
+      "error_anchor_rot": 0.15947274367014566,
+      "error_anchor_lin_vel": 1.6313695907592773,
+      "error_anchor_ang_vel": 3.534179369608561,
+      "error_body_pos": 0.10310932000478108,
+      "error_body_rot": 0.6487958431243896,
+      "error_joint_pos": 2.7072836558024087,
+      "error_joint_vel": 35.08563995361328,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.5660511652628581,
+      "error_body_ang_vel": 9.322884241739908
+    }
+  },
+  {
+    "episode": 85,
+    "env_id": 194,
+    "return": 0.18269556194718461,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10379210114479065,
+      "error_anchor_rot": 0.3786259889602661,
+      "error_anchor_lin_vel": 1.4873050053914387,
+      "error_anchor_ang_vel": 6.0037492116292315,
+      "error_body_pos": 0.088715394337972,
+      "error_body_rot": 0.6512471437454224,
+      "error_joint_pos": 2.6042784055074057,
+      "error_joint_vel": 33.469749450683594,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.539305845896403,
+      "error_body_ang_vel": 10.12869135538737
+    }
+  },
+  {
+    "episode": 86,
+    "env_id": 197,
+    "return": -0.8877795478329062,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.07200099527835846,
+      "error_anchor_rot": 0.26639535029729206,
+      "error_anchor_lin_vel": 0.8178103764851888,
+      "error_anchor_ang_vel": 3.8916540145874023,
+      "error_body_pos": 0.07448367277781169,
+      "error_body_rot": 0.6661157210667928,
+      "error_joint_pos": 2.3994906743367515,
+      "error_joint_vel": 28.711812337239582,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.0184284051259358,
+      "error_body_ang_vel": 8.807579040527344
+    }
+  },
+  {
+    "episode": 87,
+    "env_id": 204,
+    "return": 0.22513101124786772,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08608879645665486,
+      "error_anchor_rot": 0.2386876344680786,
+      "error_anchor_lin_vel": 1.6164859135945637,
+      "error_anchor_ang_vel": 3.68125057220459,
+      "error_body_pos": 0.09408637881278992,
+      "error_body_rot": 0.6374063491821289,
+      "error_joint_pos": 2.615933577219645,
+      "error_joint_vel": 32.43553924560547,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.5317443211873372,
+      "error_body_ang_vel": 9.347716649373373
+    }
+  },
+  {
+    "episode": 88,
+    "env_id": 209,
+    "return": -0.3638995549881656,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "anchor_ori",
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.034154569109280906,
+      "error_anchor_rot": 0.39932966232299805,
+      "error_anchor_lin_vel": 0.4830176830291748,
+      "error_anchor_ang_vel": 6.532659530639648,
+      "error_body_pos": 0.0662869264682134,
+      "error_body_rot": 0.6273957888285319,
+      "error_joint_pos": 1.74911101659139,
+      "error_joint_vel": 22.525767008463543,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.0823845863342285,
+      "error_body_ang_vel": 9.689633051554361
+    }
+  },
+  {
+    "episode": 89,
+    "env_id": 227,
+    "return": -0.5909172428073362,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08450380961100261,
+      "error_anchor_rot": 0.2787986397743225,
+      "error_anchor_lin_vel": 1.1430905659993489,
+      "error_anchor_ang_vel": 5.904417673746745,
+      "error_body_pos": 0.08802144726117452,
+      "error_body_rot": 0.5096408128738403,
+      "error_joint_pos": 1.9940560658772786,
+      "error_joint_vel": 26.074798583984375,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.3929939270019531,
+      "error_body_ang_vel": 8.057682037353516
+    }
+  },
+  {
+    "episode": 90,
+    "env_id": 241,
+    "return": -0.7192109818570316,
+    "length": 6,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.04806148509184519,
+      "error_anchor_rot": 0.21192328135172525,
+      "error_anchor_lin_vel": 1.1265509923299153,
+      "error_anchor_ang_vel": 3.767358144124349,
+      "error_body_pos": 0.07543286681175232,
+      "error_body_rot": 0.6592079003651937,
+      "error_joint_pos": 2.409400304158529,
+      "error_joint_vel": 28.533167521158855,
+      "sampling_entropy": 0.9949741363525391,
+      "sampling_top1_prob": 0.09538859128952026,
+      "sampling_top1_bin": 0.055555557211240135,
+      "error_body_lin_vel": 1.1929768721262615,
+      "error_body_ang_vel": 8.359810511271158
+    }
+  },
+  {
+    "episode": 91,
+    "env_id": 30,
+    "return": 0.20797396928901435,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.15061162199292863,
+      "error_anchor_rot": 0.26770165988377165,
+      "error_anchor_lin_vel": 1.440436499459403,
+      "error_anchor_ang_vel": 5.268337794712612,
+      "error_body_pos": 0.09590219599860055,
+      "error_body_rot": 0.7299299240112305,
+      "error_joint_pos": 2.821426664079939,
+      "error_joint_vel": 30.09466770717076,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.5193901062011719,
+      "error_body_ang_vel": 9.982321602957589
+    }
+  },
+  {
+    "episode": 92,
+    "env_id": 118,
+    "return": 0.17423726824199548,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.13762063639504568,
+      "error_anchor_rot": 0.4228412083217076,
+      "error_anchor_lin_vel": 1.2423831394740514,
+      "error_anchor_ang_vel": 5.17088862827846,
+      "error_body_pos": 0.08834050382886614,
+      "error_body_rot": 0.6874357632228306,
+      "error_joint_pos": 2.7182559967041016,
+      "error_joint_vel": 29.604823521205358,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.3067616053989954,
+      "error_body_ang_vel": 9.45835440499442
+    }
+  },
+  {
+    "episode": 93,
+    "env_id": 144,
+    "return": -0.3680827080679592,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.08145546913146973,
+      "error_anchor_rot": 0.25158614771706717,
+      "error_anchor_lin_vel": 1.0710411752973283,
+      "error_anchor_ang_vel": 4.08049692426409,
+      "error_body_pos": 0.0898333191871643,
+      "error_body_rot": 0.5660642215183803,
+      "error_joint_pos": 2.3000586373465404,
+      "error_joint_vel": 27.94602530343192,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.4841052464076452,
+      "error_body_ang_vel": 8.116262708391462
+    }
+  },
+  {
+    "episode": 94,
+    "env_id": 153,
+    "return": -2.7464228882454336,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "anchor_ori"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.0939925227846418,
+      "error_anchor_rot": 0.40343339102608816,
+      "error_anchor_lin_vel": 0.701991353716169,
+      "error_anchor_ang_vel": 4.887550354003906,
+      "error_body_pos": 0.08591543776648385,
+      "error_body_rot": 0.6577741759163993,
+      "error_joint_pos": 2.2195653915405273,
+      "error_joint_vel": 22.110316685267858,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.043931552342006,
+      "error_body_ang_vel": 7.2310349600655695
+    }
+  },
+  {
+    "episode": 95,
+    "env_id": 161,
+    "return": -0.6776491608470678,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.1002265385219029,
+      "error_anchor_rot": 0.2398847852434431,
+      "error_anchor_lin_vel": 0.887066228049142,
+      "error_anchor_ang_vel": 3.3635853358677457,
+      "error_body_pos": 0.07323061568396431,
+      "error_body_rot": 0.6747027805873326,
+      "error_joint_pos": 2.4771676744733537,
+      "error_joint_vel": 26.16678946358817,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.0468102863856725,
+      "error_body_ang_vel": 7.9406585693359375
+    }
+  },
+  {
+    "episode": 96,
+    "env_id": 180,
+    "return": 0.09827025257982314,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.05417978763580322,
+      "error_anchor_rot": 0.3355503763471331,
+      "error_anchor_lin_vel": 0.5217108045305524,
+      "error_anchor_ang_vel": 4.944053649902344,
+      "error_body_pos": 0.06398668885231018,
+      "error_body_rot": 0.641120433807373,
+      "error_joint_pos": 2.0567823137555803,
+      "error_joint_vel": 20.49011448451451,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 0.8862402779715401,
+      "error_body_ang_vel": 8.222247532435826
+    }
+  },
+  {
+    "episode": 97,
+    "env_id": 252,
+    "return": -0.6924539594911039,
+    "length": 7,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06626887832369123,
+      "error_anchor_rot": 0.2548396246773856,
+      "error_anchor_lin_vel": 1.0331615720476424,
+      "error_anchor_ang_vel": 3.6507985251290456,
+      "error_body_pos": 0.07309517690113612,
+      "error_body_rot": 0.6701860427856445,
+      "error_joint_pos": 2.52218873160226,
+      "error_joint_vel": 24.18489510672433,
+      "sampling_entropy": 0.9878097261701312,
+      "sampling_top1_prob": 0.10487304415021624,
+      "sampling_top1_bin": 0.09523809807641166,
+      "error_body_lin_vel": 1.0745270592825753,
+      "error_body_ang_vel": 7.964297703334263
+    }
+  },
+  {
+    "episode": 98,
+    "env_id": 13,
+    "return": -0.07168695726431906,
+    "length": 8,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.06921888887882233,
+      "error_anchor_rot": 0.41620075702667236,
+      "error_anchor_lin_vel": 0.8475036025047302,
+      "error_anchor_ang_vel": 3.332667827606201,
+      "error_body_pos": 0.07590300589799881,
+      "error_body_rot": 0.6325781345367432,
+      "error_joint_pos": 2.5604636669158936,
+      "error_joint_vel": 21.45156478881836,
+      "sampling_entropy": 0.9808772206306458,
+      "sampling_top1_prob": 0.1121525764465332,
+      "sampling_top1_bin": 0.1145833358168602,
+      "error_body_lin_vel": 0.9302358627319336,
+      "error_body_ang_vel": 6.717214584350586
+    }
+  },
+  {
+    "episode": 99,
+    "env_id": 39,
+    "return": -1.914846247062087,
+    "length": 8,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.13213065266609192,
+      "error_anchor_rot": 0.22155290842056274,
+      "error_anchor_lin_vel": 1.3615226745605469,
+      "error_anchor_ang_vel": 2.4626262187957764,
+      "error_body_pos": 0.12937188148498535,
+      "error_body_rot": 0.7156658172607422,
+      "error_joint_pos": 2.8313214778900146,
+      "error_joint_vel": 26.227041244506836,
+      "sampling_entropy": 0.9808772206306458,
+      "sampling_top1_prob": 0.1121525764465332,
+      "sampling_top1_bin": 0.1145833358168602,
+      "error_body_lin_vel": 1.5496819019317627,
+      "error_body_ang_vel": 7.221273899078369
+    }
+  },
+  {
+    "episode": 100,
+    "env_id": 74,
+    "return": 0.23677854309789836,
+    "length": 8,
+    "terminated": true,
+    "timeout": false,
+    "termination_reasons": [
+      "ee_body_pos"
+    ],
+    "tracking_errors": {
+      "error_anchor_pos": 0.10260480642318726,
+      "error_anchor_rot": 0.18933914601802826,
+      "error_anchor_lin_vel": 0.7953908443450928,
+      "error_anchor_ang_vel": 3.3958795070648193,
+      "error_body_pos": 0.07552500069141388,
+      "error_body_rot": 0.6289697885513306,
+      "error_joint_pos": 2.5108842849731445,
+      "error_joint_vel": 23.33262062072754,
+      "sampling_entropy": 0.9808772206306458,
+      "sampling_top1_prob": 0.1121525764465332,
+      "sampling_top1_bin": 0.1145833358168602,
+      "error_body_lin_vel": 0.9761249423027039,
+      "error_body_ang_vel": 6.849141597747803
+    }
+  }
+]

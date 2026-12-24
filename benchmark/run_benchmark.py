@@ -10,6 +10,7 @@
     deploy       真机部署（ONNX 数值对账 + 推理延迟 + 内存峰值）
     verify-sync  同步优化补丁的数值等价性验证
     sweep        num_envs × 官方/fork 吞吐矩阵
+    gpu-precision GPU 全量精度与性能采集
 
 设计原则（见 benchmark/protocol.py）：
   - 同一份协议，GPU 与 NPU 都能跑；
@@ -46,6 +47,8 @@ COMMANDS = {
                     "同步优化补丁的数值等价性：喂给 sim 的输入是否逐位相同"),
     "sweep": ("sweep_num_envs.py",
               "吞吐矩阵：num_envs × 官方/fork，摸缩放曲线"),
+    "gpu-precision": ("gpu_precision.py",
+                      "GPU 全量精度：逐 episode、reset/dynamics、PPO/ONNX、性能"),
 }
 
 
@@ -86,7 +89,7 @@ def main() -> int:
     # 所以这里用 sys.executable 而不是写死某个 python。
     full = [sys.executable, str(script), *sys.argv[2:]]
     print(f"[INFO] $ {' '.join(full[:3])} …")
-    return subprocess.run(full).returncode
+    return subprocess.run(full, check=False).returncode
 
 
 if __name__ == "__main__":
