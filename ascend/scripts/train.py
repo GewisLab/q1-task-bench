@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """训练入口：Q1 动作跟踪 PPO（原生 MuJoCo CPU 物理 + torch_npu 策略）。
 
 设备由 `q1_ascend.devices.resolve_device_plan()` 决定，优先级：
@@ -28,6 +29,14 @@ def main() -> None:
                     help="rsl_rl num_steps_per_env，与官方一致")
     ap.add_argument("--device", default=None,
                     help="策略设备，如 npu:0 / cuda:0 / cpu；缺省走设备解析规则")
+    ap.add_argument("--backend", choices=["native", "mjlab"], default="native",
+                    help="native=原生 MuJoCo 多进程；mjlab=官方 Warp CPU/CUDA 环境")
+    ap.add_argument("--sim-device", default="cpu",
+                    help="mjlab 物理后端设备：cpu 或 cuda:0")
+    ap.add_argument("--motion-file", default=None,
+                    help="mjlab 后端必须显式提供官方 motion npz")
+    ap.add_argument("--official-stack", default=None,
+                    help="官方 primebot_rl_mjlab 路径；缺省读取 Q1_OFFICIAL_STACK")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--logdir", default="logs/training")
     ap.add_argument("--save-every", type=int, default=50)
@@ -39,6 +48,15 @@ def main() -> None:
                     help="关闭观测高斯噪声（对标/调试用）")
     ap.add_argument("--act-delay-max", type=int, default=10,
                     help="执行器随机延迟上限（子步），0 关闭；与官方一致为 10")
+    ap.add_argument("--action-clip", type=float, default=None,
+                    help="可选动作限幅；默认与官方一致不额外裁剪")
+    ap.add_argument("--reward-clip", type=float, default=None,
+                    help="可选单步奖励限幅；默认与官方一致不裁剪")
+    ap.add_argument("--gae-backend", choices=["auto", "torch", "triton"], default="auto")
+    ap.add_argument("--profile-rollout", action="store_true",
+                    help="增加 NPU 同步点，统计 H2D/policy/D2H/env 真实耗时")
+    ap.add_argument("--post-devices", default=None,
+                    help="native worker 的 NPU 后处理设备列表，如 npu:0 或 npu:0,npu:1")
     ap.add_argument("--hidden", default="512,256,128",
                     help="策略网络宽度，逗号分隔")
     ap.add_argument("--motion-library", default=None,
@@ -60,8 +78,17 @@ def main() -> None:
         resume=args.resume,
         obs_noise=not args.no_obs_noise,
         act_delay_max=args.act_delay_max,
+        clip_actions=args.action_clip,
+        reward_clip=args.reward_clip,
+        gae_backend=args.gae_backend,
+        profile_rollout=args.profile_rollout,
+        post_devices=args.post_devices.split(",") if args.post_devices else None,
         start_mode=args.start_mode,
         motion_library=args.motion_library,
+        backend=args.backend,
+        sim_device=args.sim_device,
+        official_stack=args.official_stack,
+        motion_file=args.motion_file,
     )
     train_ppo(cfg)
 

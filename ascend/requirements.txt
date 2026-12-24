@@ -1,32 +1,5 @@
-# 昇腾训练栈（aarch64, CANN 9.1.0-beta.3, torch_npu 2.7.1 已装）
-# 锁版本理由见 docs/VERSION_MATRIX.md
-# 注意：本文件不包含 torch/torch_npu（宿主已装，pip 装的 torch 会覆盖 torch_npu 的依赖解析）
+# 默认安装 native Q1 tracking 最小依赖，避免 Warp/mjlab 依赖链升级 Torch/Triton。
+-r requirements-native.txt
 
-# 物理仿真（mjlab fork pin 的等价 PyPI 版本；mjlab 源码安装时其 uv.lock 会改走 git rev）
-# ⚠️ 安装本文件时 pip 会把 triton 升到 3.9（warp-lang 依赖链），这会踩坏预装的
-# triton_ascend 3.2.1（其 libtriton 是编译期绑定的）。若需 triton-ascend 自定义 kernel，
-# 先装 requirements 再重装 triton_ascend 对应 cp312 wheel（本机原 wheel 来源：镜像构建期，
-# 公网镜像目前无 cp312 版本）。训练主链路不依赖 triton-ascend。
-mujoco==3.9.0
-warp-lang==1.18.0
-mujoco-warp==3.7.0.1
-
-# RL
-rsl-rl-lib==5.0.1      # 不要升 5.5.x：会把 torch 拉到 2.15，与 torch_npu 冲突
-numpy==2.2.6           # torch_npu 2.7.1 实测组合；防 resolver 跳到 2.5.x
-
-# mjlab 运行时依赖（版本受 torch 2.7.1 约束）
-# 坑：tensordict>=0.10 要求 torch>=2.11，torchvision 新版要求 torch==2.15 —— 必须钉死旧线
-tensordict==0.9.1
-torchvision==0.22.1
-tyro>=1.0.1
-torchrunx>=0.3.4
-trimesh>=4.8.3
-viser>=1.0.26
-mjviser>=0.0.11
-prettytable
-tensorboard>=2.20.0
-onnxscript>=0.5.4
-wandb>=0.22.3
-imageio-ffmpeg
-mediapy>=1.2.6
+# 官方 GPU 对标栈（mjlab + mujoco_warp）请按官方仓库说明单独安装，
+# 不要与 torch_npu/Triton Ascend 共用一个 Python 环境。

@@ -7,7 +7,12 @@ name = "q1-ascend"
 version = "0.1.0"
 description = "Q1 humanoid motion-tracking training on Ascend NPU (CPU physics + NPU policy)"
 requires-python = ">=3.10"
-dependencies = ["numpy", "mujoco>=3.7"]
+dependencies = ["numpy>=2.2,<2.3", "mujoco>=3.7,<3.10", "torch==2.7.1"]
+
+[project.optional-dependencies]
+npu = ["torch-npu==2.7.1.post10", "triton-ascend==3.6.0.post3"]
+triton = ["triton-ascend==3.6.0.post3"]
+test = ["pytest>=8", "onnxruntime==1.20.1"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

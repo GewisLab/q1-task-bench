@@ -1,0 +1,10 @@
+# Native Q1 tracking 最小运行依赖；不安装 Warp/mjlab/CUDA Torch。
+numpy==2.2.6
+mujoco==3.7.0
+torch==2.7.1
+torchvision==0.22.1
+tensordict==0.9.1
+tensorboard==2.20.0
+onnx==1.18.0
+onnxruntime==1.20.1
+pyyaml>=6.0

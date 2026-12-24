@@ -24,6 +24,23 @@ import re
 import mujoco
 import numpy as np
 
+from ..contracts import (
+    ACT_DIM,
+    ACTION_SCALE,
+    BODY_NAMES,
+    CONTROL_DT,
+    DECIMATION,
+    DEFAULT_JOINT_POS,
+    EE_BODIES,
+    EPISODE_S,
+    OBS_DIM,
+    REWARD_STD,
+    REWARD_WEIGHTS,
+    SIM_DT,
+    TERM_ANCHOR_ORI,
+    TERM_ANCHOR_POS_Z,
+    TERM_EE_POS_Z,
+)
 from .motion_library import MotionLibrary
 
 
@@ -52,47 +69,23 @@ XML = _resolve_asset("Q1_XML", "robots/q1_v3/xml/q1_v3_mc_without_scene.xml")
 MOTION = _resolve_asset("Q1_MOTION", "motions/q1/q1_getUp.npz")
 
 ANCHOR_BODY = "pelvis"
-# 与 Q1 env_cfgs 的 motion_cmd.body_names 一致（14 个 body）
-BODY_NAMES = (
-    "pelvis",
-    "left_hip_roll_link", "left_knee_link", "left_ankle_roll_link",
-    "right_hip_roll_link", "right_knee_link", "right_ankle_roll_link",
-    "torso_link",
-    "left_shoulder_roll_link", "left_elbow_link", "left_wrist_yaw_link",
-    "right_shoulder_roll_link", "right_elbow_link", "right_wrist_yaw_link",
-)
-EE_BODIES = ("left_ankle_roll_link", "right_ankle_roll_link",
-             "left_wrist_yaw_link", "right_wrist_yaw_link")
-SIM_DT = 0.002
-DECIMATION = 10
-EPISODE_S = 10.0
-ACTION_SCALE = 0.25
+# 兼容旧导入名；权威定义已迁移到 q1_ascend.contracts。
+R_STD = REWARD_STD
+NU = ACT_DIM
 
-R_STD = {"root_pos": 0.3, "root_ori": 0.4, "body_pos": 0.3,
-         "body_ori": 0.4, "body_lin_vel": 1.0, "body_ang_vel": 3.14}
 
-# Q1 HOME_KEYFRAME 默认关节角（来自 primebot_rl_mjlab q1_v3_constants.py 的
-# EntityCfg.InitialStateCfg；MJCF 无 keyframe，必须显式给出，动作目标与
-# joint_pos_rel 观测都以它为偏置）
-DEFAULT_JOINT_POS = {
-    "left_hip_pitch_joint": -0.09, "left_hip_roll_joint": -0.02,
-    "left_hip_yaw_joint": -0.02, "left_knee_joint": 0.22,
-    "left_ankle_pitch_joint": -0.13, "left_ankle_roll_joint": 0.0,
-    "right_hip_pitch_joint": -0.09, "right_hip_roll_joint": 0.02,
-    "right_hip_yaw_joint": 0.02, "right_knee_joint": 0.22,
-    "right_ankle_pitch_joint": -0.13, "right_ankle_roll_joint": 0.0,
-    "waist_roll_joint": 0.0, "waist_yaw_joint": 0.0,
-    "left_shoulder_pitch_joint": 0.0, "left_shoulder_roll_joint": 0.18,
-    "left_shoulder_yaw_joint": 0.0, "left_elbow_joint": 1.4,
-    "right_shoulder_pitch_joint": 0.0, "right_shoulder_roll_joint": -0.18,
-    "right_shoulder_yaw_joint": 0.0, "right_elbow_joint": 1.4,
-}
-TERM_ANCHOR_POS_Z = 0.25
-TERM_ANCHOR_ORI = 0.7
-TERM_EE_POS_Z = 0.15
-
-OBS_DIM = 119
-NU = 22
+def actuator_gains(name: str) -> tuple[float, float, float]:
+    if name == "waist_roll_joint":
+        return 80.0, 3.5, 36.0
+    if any(k in name for k in ("waist_yaw_joint", "hip_pitch", "hip_yaw",
+                               "hip_roll", "knee_joint")):
+        return 30.0, 1.5, 36.0
+    if "ankle_" in name:
+        return 20.0, 0.8, 21.0
+    if any(k in name for k in ("elbow_joint", "shoulder_pitch",
+                               "shoulder_roll", "shoulder_yaw")):
+        return 20.0, 0.8, 21.0
+    raise KeyError(f"未定义增益的关节: {name}")
 
 
 # ---------------- quat / math utils（与 mjlab lab_api 等价） ----------------
@@ -183,6 +176,38 @@ FEET_RE = re.compile(r"^(left|right)_foot[1-7]_collision$")
 COLLISION_RE = re.compile(r".*_collision$")
 
 
+def validate_motion_file(path: str) -> dict[str, tuple[int, ...]]:
+    """在创建 worker 前验证 mjlab motion NPZ 的内容契约。"""
+    required = (
+        "fps", "joint_pos", "joint_vel", "body_pos_w", "body_quat_w",
+        "body_lin_vel_w", "body_ang_vel_w",
+    )
+    with np.load(path, allow_pickle=False) as data:
+        missing = [name for name in required if name not in data]
+        if missing:
+            raise ValueError(f"motion 缺少字段: {missing}")
+        shapes = {name: data[name].shape for name in required}
+        frames = shapes["joint_pos"][0] if shapes["joint_pos"] else 0
+        if frames < 1:
+            raise ValueError("motion 帧数必须 >= 1")
+        if shapes["joint_pos"] != (frames, ACT_DIM) or shapes["joint_vel"] != (frames, ACT_DIM):
+            raise ValueError(f"motion 关节维度错误: {shapes['joint_pos']} / {shapes['joint_vel']}")
+        for name in ("body_pos_w", "body_quat_w", "body_lin_vel_w", "body_ang_vel_w"):
+            width = 4 if name == "body_quat_w" else 3
+            if shapes[name] != (frames, 26, width):
+                raise ValueError(f"motion {name} 形状错误: {shapes[name]}")
+        fps_array = np.asarray(data["fps"])
+        if fps_array.shape != (1,):
+            raise ValueError(f"motion fps 形状错误: {fps_array.shape}")
+        fps = float(fps_array[0])
+        if not np.isfinite(fps) or fps <= 0:
+            raise ValueError(f"motion fps 非法: {fps}")
+        for name in required:
+            if name != "fps" and not np.isfinite(data[name]).all():
+                raise ValueError(f"motion {name} 包含 NaN/Inf")
+    return shapes
+
+
 def build_q1_model(xml_path: str) -> mujoco.MjModel:
     """按官方 q1_v3_constants.FULL_COLLISION 的规则构建模型。
 
@@ -196,7 +221,10 @@ def build_q1_model(xml_path: str) -> mujoco.MjModel:
     """
     spec = mujoco.MjSpec.from_file(xml_path)
     for g in spec.geoms:
-        name = g.name or ""
+        name = g.name
+        # 官方 CollisionCfg 只修改/禁用具名 geom；未命名 visual geom 保留 XML 碰撞属性。
+        if name is None:
+            continue
         if COLLISION_RE.fullmatch(name):
             if FEET_RE.fullmatch(name):
                 g.condim = 3
@@ -211,23 +239,49 @@ def build_q1_model(xml_path: str) -> mujoco.MjModel:
             g.contype = 0
             g.conaffinity = 0
 
-    floor = spec.worldbody.add_geom(
+    terrain_body = spec.worldbody.add_body(name="terrain")
+    terrain_body.add_geom(
+        name="terrain",
         type=mujoco.mjtGeom.mjGEOM_PLANE,
         size=(0.0, 0.0, 0.01),
-        pos=(0.0, 0.0, 0.0),
     )
-    floor.name = "floor"
-    # 官方 terrain 为挂在 body 上的 plane，参数无法逐位复刻；
-    # 这里允许用环境变量扫描地面参数（用于对标实验）
-    floor.contype = int(os.environ.get("Q1_FLOOR_CONTYPE", "1"))
-    floor.conaffinity = int(os.environ.get("Q1_FLOOR_AFFINITY", "0"))
-    floor.priority = int(os.environ.get("Q1_FLOOR_PRIORITY", "1"))
-    floor.friction[0] = float(os.environ.get("Q1_FLOOR_FRICTION", "0.6"))
-    floor.condim = 3
+
+    # 与官方 BuiltinPositionActuator 一致：保留 XML motor，并额外添加 position actuator。
+    for joint_name in DEFAULT_JOINT_POS:
+        stiffness, damping, effort_limit = actuator_gains(joint_name)
+        actuator = spec.add_actuator(name=joint_name, target=joint_name)
+        actuator.trntype = mujoco.mjtTrn.mjTRN_JOINT
+        actuator.dyntype = mujoco.mjtDyn.mjDYN_NONE
+        actuator.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+        actuator.biastype = mujoco.mjtBias.mjBIAS_AFFINE
+        actuator.gainprm[0] = stiffness
+        actuator.biasprm[1] = -stiffness
+        actuator.biasprm[2] = -damping
+        actuator.inheritrange = 0.0
+        actuator.ctrllimited = False
+        actuator.forcelimited = True
+        actuator.forcerange[:] = np.array([-effort_limit, effort_limit])
+        target_range = spec.joint(joint_name).range
+        delta = effort_limit / stiffness
+        actuator.ctrlrange[:] = np.array([target_range[0] - delta, target_range[1] + delta])
+        spec.joint(joint_name).armature = 0.002
+
     model = spec.compile()
-    # 本环境不使用 MJCF 传感器（重力/角速度直接由 qpos/qvel 计算），
-    # 关闭传感器计算可省约 15% 物理步时间。可用 Q1_DISABLE_SENSORS=0 关闭。
-    if os.environ.get("Q1_DISABLE_SENSORS", "1") != "0":
+    # 与官方 MujocoCfg 完全对齐；XML 默认 timestep=0.001/Euler 不能直接使用。
+    model.opt.timestep = SIM_DT
+    model.opt.integrator = int(mujoco.mjtIntegrator.mjINT_IMPLICITFAST)
+    model.opt.iterations = 10
+    model.opt.ls_iterations = 20
+    model.opt.ccd_iterations = 500
+    model.opt.cone = int(mujoco.mjtCone.mjCONE_PYRAMIDAL)
+    model.opt.jacobian = int(mujoco.mjtJacobian.mjJAC_SPARSE)
+    model.opt.solver = int(mujoco.mjtSolver.mjSOL_NEWTON)
+    model.opt.impratio = 1.0
+    model.opt.gravity[:] = (0.0, 0.0, -9.81)
+    model.opt.tolerance = 1e-8
+    model.opt.ls_tolerance = 0.01
+    # 精度对标默认开启 sensor；性能场景可显式关闭。
+    if os.environ.get("Q1_DISABLE_SENSORS", "0") != "0":
         model.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_SENSOR)
     return model
 
@@ -237,8 +291,13 @@ class Q1TrackingEnv:
 
     def __init__(self, nenv: int, seed: int = 0, joint_noise: float = 0.1,
                  start_mode: str = "uniform", obs_noise: bool = False,
-                 act_delay_max: int = 0, motion_library: str | None = None):
+                 act_delay_max: int = 0, motion_library: str | None = None,
+                 motion_file: str | None = None, auto_reset: bool = True,
+                 post_device: str | None = None):
         self.model = build_q1_model(XML)
+        self.post_device = post_device
+        self.motion_file = motion_file or MOTION
+        self.auto_reset = bool(auto_reset)
         m = self.model
         self.nenv = nenv
         self.rng = np.random.default_rng(seed)
@@ -252,10 +311,12 @@ class Q1TrackingEnv:
         self.obs_noise_stds = np.array([0.115, 0.029, 0.115, 0.0058, 1.0])
         self.act_delay_max = int(act_delay_max)
 
-        self.nu = m.nu                      # 22
+        self.nu = ACT_DIM                  # 策略动作维度
+        self.model_nu = m.nu               # 22 motor + 22 position actuator
         self.nq = m.nq                      # 29
         self.anchor_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, ANCHOR_BODY)
-        self.all_body_ids = list(range(1, m.nbody))          # 26
+        self.terrain_body_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "terrain")
+        self.all_body_ids = [i for i in range(1, m.nbody) if i != self.terrain_body_id]
         self.body_index = {bid: i for i, bid in enumerate(self.all_body_ids)}
         self.ee_idx = [self.body_index[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, b)]
                        for b in EE_BODIES]
@@ -284,30 +345,15 @@ class Q1TrackingEnv:
         self.default_qpos[7:7 + self.nu] = self.default_joint
         self.joint_names = hinge_names
 
-        # ---- 位置伺服增益（对齐 mjlab q1_v3_constants 的四组 actuator）----
-        # MJCF 里是力矩电机（gain=1, bias=0），mjlab 包成位置伺服：
-        # tau = clip(kp*(q_des - q) - kd*qd, ±effort)，并给关节加 armature。
-        def gains_for(name: str) -> tuple[float, float, float]:
-            if name == "waist_roll_joint":
-                return 80.0, 3.5, 36.0
-            if any(k in name for k in ("waist_yaw_joint", "hip_pitch", "hip_yaw",
-                                       "hip_roll", "knee_joint")):
-                return 30.0, 1.5, 36.0
-            if "ankle_" in name:
-                return 20.0, 0.8, 21.0
-            if any(k in name for k in ("elbow_joint", "shoulder_pitch",
-                                       "shoulder_roll", "shoulder_yaw")):
-                return 20.0, 0.8, 21.0
-            raise KeyError(f"未定义增益的关节: {name}")
-
-        g = np.array([gains_for(n) for n in hinge_names])       # (22,3)
+        # 官方 BuiltinPositionActuator 的增益与 armature 已在 build_q1_model 中设置。
+        g = np.array([actuator_gains(n) for n in hinge_names])
         self.kp, self.kd, self.effort = g[:, 0], g[:, 1], g[:, 2]
-
-        # armature：mjlab ARMATURE_ROB_S=0.002 加到每个 hinge dof 上
-        m.dof_armature[6:6 + self.nu] = 0.002
-        # ctrl 由本环境写入力矩，关闭 XML 的 ctrlrange 截断（我们按 effort 自行裁剪）
-        for a in range(m.nu):
-            m.actuator_ctrllimited[a] = 0
+        self.pos_act_ids = np.array([
+            mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
+            for name in hinge_names
+        ], dtype=np.int64)
+        if np.any(self.pos_act_ids < 0):
+            raise RuntimeError("position actuator 未完整创建")
 
         # hinge 关节限位（跳过 free joint）
         ranges = []
@@ -325,7 +371,7 @@ class Q1TrackingEnv:
 
         # 官方 self_collision 传感器：primary/secondary 都是 pelvis 子树
         # → 机器人自身 geom 两两接触，force > 10N 计数（最近 4 个物理子步）
-        self.robot_geom_mask = (m.geom_bodyid != 0)
+        self.robot_geom_mask = (m.geom_bodyid != 0) & (m.geom_bodyid != self.terrain_body_id)
         self._force_buf = np.zeros(6)
 
         # motion 数据
@@ -357,18 +403,78 @@ class Q1TrackingEnv:
             self._nu_idx = np.arange(self.nu)
 
         self.datas = [mujoco.MjData(m) for _ in range(nenv)]
-        # 热路径预分配缓冲区：PD 力矩与 kd*qd 各一块，避免每子步分配临时数组
-        self._tau_buf = np.empty(self.nu, dtype=np.float64)
-        self._kd_buf = np.empty(self.nu, dtype=np.float64)
-        # 延迟批量化用的常量：0..DECIMATION-1
         self._dec_arange = np.arange(DECIMATION)
         self._vel_buf = np.zeros(6)
+        if self.post_device is not None:
+            import torch
+            import torch_npu  # noqa: F401
+
+            from ..kernels.native_ops import HAS_TRITON
+
+            if not HAS_TRITON or not torch.npu.is_available():
+                raise RuntimeError("post_device 需要可用的 Triton Ascend 与 NPU")
+            if self.joint_ranges is None:
+                raise RuntimeError("NPU 后处理需要关节限位")
+            n = nenv
+            shapes = {
+                "ref_pos": (n, 14, 3), "ref_quat": (n, 14, 4),
+                "ref_lin": (n, 14, 3), "ref_ang": (n, 14, 3),
+                "robot_pos": (n, 14, 3), "robot_quat": (n, 14, 4),
+                "robot_lin": (n, 14, 3), "robot_ang": (n, 14, 3),
+                "ref_anchor_pos": (n, 3), "ref_anchor_quat": (n, 4),
+                "anchor_pos": (n, 3), "anchor_quat": (n, 4),
+                "joint_pos": (n, 22), "robot_joint_pos": (n, 22),
+                "joint_vel": (n, 22), "robot_joint_vel": (n, 22),
+                "base_ang_vel": (n, 3), "last_action": (n, 22),
+                "actions": (n, 22), "self_hits": (n,), "nan_mask": (n,),
+            }
+            shapes["default_joint"] = (22,)
+            shapes["joint_lower"] = (22,)
+            shapes["joint_upper"] = (22,)
+
+            def packed_views(shape_map, device):
+                size = sum(int(np.prod(shape)) for shape in shape_map.values())
+                buffer = torch.empty(size, dtype=torch.float32, device=device)
+                views = {}
+                offset = 0
+                for name, shape in shape_map.items():
+                    count = int(np.prod(shape))
+                    views[name] = buffer[offset:offset + count].view(shape)
+                    offset += count
+                return buffer, views
+
+            self._npu_packed_input, self._npu_inputs = packed_views(shapes, self.post_device)
+            self._npu_cpu_input_buffer = np.empty(self._npu_packed_input.numel(), dtype=np.float32)
+            self._npu_cpu_inputs = {}
+            cpu_offset = 0
+            for name, shape in shapes.items():
+                count = int(np.prod(shape))
+                self._npu_cpu_inputs[name] = self._npu_cpu_input_buffer[cpu_offset:cpu_offset + count].reshape(shape)
+                cpu_offset += count
+            self._npu_cpu_inputs["default_joint"][:] = self.default_joint
+            self._npu_cpu_inputs["joint_lower"][:] = self.joint_ranges[:, 0]
+            self._npu_cpu_inputs["joint_upper"][:] = self.joint_ranges[:, 1]
+            self._npu_packed_input.copy_(torch.from_numpy(self._npu_cpu_input_buffer))
+
+            output_shapes = {
+                "terms": (n, 9),
+                "reward": (n,),
+                "obs": (n, OBS_DIM),
+            }
+            self._npu_packed_output, self._npu_outputs = packed_views(output_shapes, self.post_device)
+            self._npu_cpu_output_buffer = np.empty(self._npu_packed_output.numel(), dtype=np.float32)
+            self._npu_cpu_outputs = {}
+            cpu_offset = 0
+            for name, shape in output_shapes.items():
+                count = int(np.prod(shape))
+                self._npu_cpu_outputs[name] = self._npu_cpu_output_buffer[cpu_offset:cpu_offset + count].reshape(shape)
+                cpu_offset += count
         self.reset_all()
 
     # ---------------- motion 初始化 ----------------
     def _init_single_motion(self) -> None:
         """单文件路径（对标/评估用）：Q1_MOTION 指向一个 mjlab npz。"""
-        md = np.load(MOTION)
+        md = np.load(self.motion_file)
         self.m_joint_pos = md["joint_pos"].astype(np.float64)
         self.m_joint_vel = md["joint_vel"].astype(np.float64)
         self.m_body_pos = md["body_pos_w"].astype(np.float64)
@@ -478,6 +584,18 @@ class Q1TrackingEnv:
             "body_ang": md["body_ang"][idx],
         }
 
+    def reference_at(self, i: int) -> dict:
+        """返回第 i 个环境当前控制步的参考帧（公共评估接口）。"""
+        return self._ref_at(self.t[i], i)
+
+    def set_motion_file(self, path: str) -> None:
+        """切换单动作参考文件并重置环境。"""
+        if self.lib is not None:
+            raise ValueError("多动作库模式不能切换单 motion 文件")
+        self.motion_file = str(path)
+        self._init_single_motion()
+        self.reset_all()
+
     # ---------------- robot ----------------
     def _robot_state(self, d: mujoco.MjData, i: int) -> dict:
         """kinematics + 需要的 body 世界位姿/速度（14 个，非全部 26 个）。"""
@@ -506,6 +624,23 @@ class Q1TrackingEnv:
             "body_ang": ang,
             "gravity": gravity_from_quat(quat[anchor_i]),
         }
+
+    def relative_reference(self, i: int, st: dict | None = None,
+                           ref: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """返回官方 MotionCommand 语义的重锚定参考 body 位姿。"""
+        if st is None:
+            st = self._robot_state(self.datas[i], i)
+        if ref is None:
+            ref = self.reference_at(i)
+        anchor_i = self.body_index[self.anchor_id]
+        delta_pos = st["anchor_pos"].copy()
+        delta_pos[2] = ref["body_pos"][anchor_i][2]
+        delta_ori = yaw_quat(quat_mul(st["anchor_quat"], quat_inv(ref["body_quat"][anchor_i])))
+        idx = self.cmd_body_idx
+        ref_pos_b = ref["body_pos"][idx] - ref["body_pos"][anchor_i]
+        body_pos_rel = delta_pos + quat_apply_batch(delta_ori, ref_pos_b)
+        body_quat_rel = quat_mul_batch(delta_ori, ref["body_quat"][idx])
+        return body_pos_rel, body_quat_rel
 
     # ---------------- reset ----------------
     def _sample_motion(self) -> int:
@@ -567,8 +702,11 @@ class Q1TrackingEnv:
         d.qvel[0:3] = ref["body_lin"][ai]
         d.qvel[3:6] = ref["body_ang"][ai]
         d.qvel[6:6 + self.nu] = ref["joint_vel"]
+        d.ctrl.fill(0.0)
+        d.ctrl[self.pos_act_ids] = self.default_joint
         mujoco.mj_forward(self.model, d)
-        self.t[i] = t0
+        # 官方 mjlab 在 reset 结束时会把 command 推进一个控制步；物理状态仍来自 t0。
+        self.t[i] = t0 + CONTROL_DT
         self.last_action[i] = 0.0
         if self.act_delay_max > 0:
             self._act_ptr[i] = 0
@@ -586,16 +724,31 @@ class Q1TrackingEnv:
             self._reset_one(int(i))
 
     # ---------------- step ----------------
-    def step(self, actions: np.ndarray):
-        """actions: (nenv, nu) -> obs, rewards, dones, infos"""
+    def step(self, actions: np.ndarray, active_mask: np.ndarray | None = None):
+        """actions: (nenv, nu) -> obs, rewards, dones, infos。
+
+        active_mask=False 的环境保持物理/参考时间不变，返回零奖励、零终止和
+        零奖励项；其观测为当前状态的无噪声观测。评估阶段用它跳过已结束环境。
+        """
         n = self.nenv
+        if active_mask is None:
+            active_ids = np.arange(n)
+            active = np.ones(n, dtype=bool)
+        else:
+            active = np.asarray(active_mask)
+            if active.shape != (n,) or active.dtype != np.dtype(bool):
+                raise ValueError(f"active_mask 必须为 ({n},) bool 数组")
+            active_ids = np.nonzero(active)[0]
+        anchor_i = self.body_index[self.anchor_id]
         rewards = np.zeros(n)
         dones = np.zeros(n, dtype=bool)
+        timeouts = np.zeros(n, dtype=bool)
         terms = {k: np.zeros(n) for k in
                  ("root_pos", "root_ori", "body_pos", "body_ori",
                   "body_lin_vel", "body_ang_vel", "action_rate",
                   "joint_limit", "self_collision")}
         nan_env = np.zeros(n, dtype=bool)
+        self_hits_all = np.zeros(n, dtype=np.float32)
         states = [None] * n
         refs = [None] * n
 
@@ -603,22 +756,14 @@ class Q1TrackingEnv:
         model = self.model
         mj_step = mujoco.mj_step
         contact_force = mujoco.mj_contactForce
-        kp, kd, effort, nu = self.kp, self.kd, self.effort, self.nu
-        qpos_sl = slice(7, 7 + nu)
-        qvel_sl = slice(6, 6 + nu)
         robot_mask = self.robot_geom_mask
         force_buf = self._force_buf
-        tau_buf = self._tau_buf
-        kd_buf = self._kd_buf
         # 自碰撞阈值平方：免掉 np.linalg.norm 的开平方与临时数组
         force_thresh_sq = 100.0
 
-        for i, d in enumerate(self.datas):
-            ref = self._ref_at(self.t[i], i)
+        for i in active_ids:
+            d = self.datas[i]
             q_des = self.default_joint + actions[i] * ACTION_SCALE
-            # 位置伺服（mjlab BuiltinPositionActuator 等效）：每 substep 重算力矩
-            q = d.qpos[qpos_sl]
-            qd = d.qvel[qvel_sl]
             self_hits = 0
             delay_on = self.act_delay_max > 0
             if delay_on:
@@ -658,16 +803,10 @@ class Q1TrackingEnv:
                     target = targets[k]
                 else:
                     target = q_des
-                # PD：原地运算，避免每子步分配 3 个临时数组
-                np.subtract(target, q, out=tau_buf)
-                tau_buf *= kp
-                np.multiply(qd, kd, out=kd_buf)
-                tau_buf -= kd_buf
-                tau_buf.clip(-effort, effort, out=tau_buf)
-                d.ctrl[:] = tau_buf
+                # 与官方一致：直接写 position actuator 的目标位置，由 MuJoCo 计算 PD 力矩。
+                d.ctrl.fill(0.0)
+                d.ctrl[self.pos_act_ids] = target
                 mj_step(model, d)
-                q = d.qpos[qpos_sl]
-                qd = d.qvel[qvel_sl]
                 # 官方 history_length=4：只看最近 4 个物理子步
                 if k >= DECIMATION - 4:
                     ncon = d.ncon
@@ -684,7 +823,9 @@ class Q1TrackingEnv:
                                     + force_buf[2] * force_buf[2]) > force_thresh_sq:
                                 self_hits += 1
                                 break
-            self.t[i] += SIM_DT * DECIMATION
+            self.t[i] += CONTROL_DT
+            ref = self._ref_at(self.t[i], i)
+            self_hits_all[i] = self_hits
 
             if not np.all(np.isfinite(d.qpos)) or not np.all(np.isfinite(d.qvel)):
                 nan_env[i] = True
@@ -694,72 +835,86 @@ class Q1TrackingEnv:
             st = self._robot_state(d, i)
             states[i] = st
             refs[i] = ref
-            anchor_i = self.body_index[self.anchor_id]
 
-            # ---- 参考帧重锚定（mjlab update_relative_body_poses）----
-            delta_pos = st["anchor_pos"].copy()
-            delta_pos[2] = ref["body_pos"][anchor_i][2]
-            delta_ori = yaw_quat(quat_mul(st["anchor_quat"], quat_inv(ref["body_quat"][anchor_i])))
-            idx = self.cmd_body_idx
-            ref_pos_b = ref["body_pos"][idx] - ref["body_pos"][anchor_i]
-            body_pos_rel = delta_pos + quat_apply_batch(delta_ori, ref_pos_b)
-            body_quat_rel = quat_mul_batch(delta_ori, ref["body_quat"][idx])
+            if self.post_device is None:
+                # ---- 参考帧重锚定（mjlab update_relative_body_poses）----
+                idx = self.cmd_body_idx
+                body_pos_rel, body_quat_rel = self.relative_reference(i, st, ref)
 
-            # ---- 奖励 ----
-            e_root_pos = float(((ref["body_pos"][anchor_i] - st["anchor_pos"]) ** 2).sum())
-            terms["root_pos"][i] = np.exp(-e_root_pos / R_STD["root_pos"] ** 2)
-            e_root_ori = quat_error_magnitude(ref["body_quat"][anchor_i], st["anchor_quat"]) ** 2
-            terms["root_ori"][i] = np.exp(-e_root_ori / R_STD["root_ori"] ** 2)
+                # ---- 奖励 ----
+                e_root_pos = float(((ref["body_pos"][anchor_i] - st["anchor_pos"]) ** 2).sum())
+                terms["root_pos"][i] = np.exp(-e_root_pos / R_STD["root_pos"] ** 2)
+                e_root_ori = quat_error_magnitude(ref["body_quat"][anchor_i], st["anchor_quat"]) ** 2
+                terms["root_ori"][i] = np.exp(-e_root_ori / R_STD["root_ori"] ** 2)
 
-            e_bp = ((body_pos_rel - st["body_pos"][idx]) ** 2).sum(axis=-1).mean()
-            terms["body_pos"][i] = np.exp(-e_bp / R_STD["body_pos"] ** 2)
-            dots = (body_quat_rel * st["body_quat"][idx]).sum(axis=-1)
-            dots = np.abs(dots).clip(0.0, 1.0)
-            errs = 2.0 * np.arccos(dots)
-            e_bo = float((errs * errs).mean())
-            terms["body_ori"][i] = np.exp(-e_bo / R_STD["body_ori"] ** 2)
-            e_lv = float(((ref["body_lin"][idx] - st["body_lin"][idx]) ** 2).sum(axis=-1).mean())
-            terms["body_lin_vel"][i] = np.exp(-e_lv / R_STD["body_lin_vel"] ** 2)
-            e_av = float(((ref["body_ang"][idx] - st["body_ang"][idx]) ** 2).sum(axis=-1).mean())
-            terms["body_ang_vel"][i] = np.exp(-e_av / R_STD["body_ang_vel"] ** 2)
+                e_bp = ((body_pos_rel - st["body_pos"][idx]) ** 2).sum(axis=-1).mean()
+                terms["body_pos"][i] = np.exp(-e_bp / R_STD["body_pos"] ** 2)
+                dots = (body_quat_rel * st["body_quat"][idx]).sum(axis=-1)
+                dots = np.abs(dots).clip(0.0, 1.0)
+                errs = 2.0 * np.arccos(dots)
+                e_bo = float((errs * errs).mean())
+                terms["body_ori"][i] = np.exp(-e_bo / R_STD["body_ori"] ** 2)
+                e_lv = float(((ref["body_lin"][idx] - st["body_lin"][idx]) ** 2).sum(axis=-1).mean())
+                terms["body_lin_vel"][i] = np.exp(-e_lv / R_STD["body_lin_vel"] ** 2)
+                e_av = float(((ref["body_ang"][idx] - st["body_ang"][idx]) ** 2).sum(axis=-1).mean())
+                terms["body_ang_vel"][i] = np.exp(-e_av / R_STD["body_ang_vel"] ** 2)
 
-            terms["action_rate"][i] = float(((actions[i] - self.last_action[i]) ** 2).sum())
-            if self.joint_ranges is not None:
-                qj = d.qpos[7:7 + self.nu]
-                lo_v = np.maximum(self.joint_ranges[:, 0] - qj, 0.0).sum()
-                hi_v = np.maximum(qj - self.joint_ranges[:, 1], 0.0).sum()
-                terms["joint_limit"][i] = float(lo_v + hi_v)
-            # 与官方 self_collision_cost 一致：0-4 个子步命中，权重 -10
-            terms["self_collision"][i] = float(self_hits)
+                terms["action_rate"][i] = float(((actions[i] - self.last_action[i]) ** 2).sum())
+                if self.joint_ranges is not None:
+                    qj = d.qpos[7:7 + self.nu]
+                    lo_v = np.maximum(self.joint_ranges[:, 0] - qj, 0.0).sum()
+                    hi_v = np.maximum(qj - self.joint_ranges[:, 1], 0.0).sum()
+                    terms["joint_limit"][i] = float(lo_v + hi_v)
+                terms["self_collision"][i] = float(self_hits)
 
             # ---- 终止（与 Q1 配置一致）----
             if self.t[i] >= EPISODE_S:
                 dones[i] = True
+                timeouts[i] = True
             if abs(ref["body_pos"][anchor_i][2] - st["anchor_pos"][2]) > TERM_ANCHOR_POS_Z:
                 dones[i] = True
             ref_g = gravity_from_quat(ref["body_quat"][anchor_i])
-            _ori_diff = abs(ref_g[2] - st["gravity"][2])
-            if _ori_diff > TERM_ANCHOR_ORI:
+            gravity_dot = float(np.clip(np.dot(ref_g, st["gravity"]), -1.0, 1.0))
+            if float(np.arccos(gravity_dot)) > TERM_ANCHOR_ORI:
                 dones[i] = True
             for j in self.ee_idx:
                 if abs(st["body_pos"][j][2] - ref["body_pos"][j][2]) > TERM_EE_POS_Z:
                     dones[i] = True
 
-        rewards = (0.5 * terms["root_pos"] + 0.5 * terms["root_ori"]
-                   + terms["body_pos"] + terms["body_ori"]
-                   + terms["body_lin_vel"] + terms["body_ang_vel"]
-                   - 0.1 * terms["action_rate"]
-                   - 10.0 * terms["joint_limit"]
-                   - 10.0 * terms["self_collision"])
-        # 超时终止不给零奖励覆盖：保持本步奖励；nan 环境奖励置零
-        rewards[nan_env] = 0.0
+        if self.post_device is not None:
+            terms, rewards, obs = self._postprocess_npu(
+                actions, states, refs, nan_env, self_hits_all
+            )
+            self.last_action[active] = actions[active]
+        else:
+            rewards = (
+                REWARD_WEIGHTS["root_pos"] * terms["root_pos"]
+                + REWARD_WEIGHTS["root_ori"] * terms["root_ori"]
+                + REWARD_WEIGHTS["body_pos"] * terms["body_pos"]
+                + REWARD_WEIGHTS["body_ori"] * terms["body_ori"]
+                + REWARD_WEIGHTS["body_lin_vel"] * terms["body_lin_vel"]
+                + REWARD_WEIGHTS["body_ang_vel"] * terms["body_ang_vel"]
+                + REWARD_WEIGHTS["action_rate"] * terms["action_rate"]
+                + REWARD_WEIGHTS["joint_limit"] * terms["joint_limit"]
+                + REWARD_WEIGHTS["self_collision"] * terms["self_collision"]
+            )
+            # 与 mjlab RewardManager 一致：控制步奖励按 dt=0.02s 缩放。
+            rewards *= CONTROL_DT
+            rewards[nan_env] = 0.0
+            self.last_action[active] = actions[active]
+            obs = np.zeros((n, OBS_DIM), dtype=np.float32)
+            for i in active_ids:
+                if states[i] is not None:
+                    self._obs_row(i, states[i], refs[i], anchor_i, self.datas[i], out=obs[i])
 
-        self.last_action = actions.copy()
-        anchor_i = self.body_index[self.anchor_id]
-        obs = np.zeros((n, OBS_DIM), dtype=np.float32)
-        for i in range(n):
-            if states[i] is not None:
-                obs[i] = self._obs_row(i, states[i], refs[i], anchor_i, self.datas[i])
+        inactive_ids = np.nonzero(~active)[0]
+        rewards[inactive_ids] = 0.0
+        for values in terms.values():
+            values[inactive_ids] = 0.0
+        for i in inactive_ids:
+            st = self._robot_state(self.datas[i], i)
+            ref = self._ref_at(self.t[i], i)
+            self._obs_row(i, st, ref, anchor_i, self.datas[i], out=obs[i], add_noise=False)
 
         # adaptive 采样：统计非超时终止所在 bin，并做 alpha 平滑
         if self.start_mode == "adaptive":
@@ -786,36 +941,107 @@ class Q1TrackingEnv:
                                + (1.0 - self.adaptive_alpha) * self.bin_failed)
             self._cur_bin_failed[:] = 0.0
 
-        # 终止环境即刻重置；重置后只补算这些环境的 obs
-        for i in np.nonzero(dones)[0]:
-            self._reset_one(int(i))
-            st = self._robot_state(self.datas[i], int(i))
-            ref = self._ref_at(self.t[i], i)
-            obs[i] = self._obs_row(int(i), st, ref, anchor_i, self.datas[i])
+        # 终止环境按配置重置；评估时可关闭以读取终止前状态。
+        if self.auto_reset:
+            for i in np.nonzero(dones)[0]:
+                self._reset_one(int(i))
+                st = self._robot_state(self.datas[i], int(i))
+                ref = self._ref_at(self.t[i], i)
+                self._obs_row(int(i), st, ref, anchor_i, self.datas[i], out=obs[i])
 
-        infos = {"terms": terms, "nan": nan_env}
+        infos = {"terms": terms, "nan": nan_env, "time_outs": timeouts}
         return obs, rewards, dones, infos
 
-    def _obs_row(self, i: int, st: dict, ref: dict, anchor_i: int, d) -> np.ndarray:
-        ref_gravity = gravity_from_quat(ref["body_quat"][anchor_i])
-        obs = np.concatenate([
-            ref["joint_pos"],                                # 22
-            ref["joint_vel"],                                # 22
-            ref_gravity,                                     # 3
-            st["gravity"],                                   # 3
-            d.qvel[3:6],                                     # 3 base ang vel
-            d.qpos[7:7 + self.nu] - self.default_joint,      # 22
-            d.qvel[6:6 + self.nu],                           # 22
-            self.last_action[i],                             # 22
-        ])
+    def _postprocess_npu(self, actions, states, refs, nan_env, self_hits):
+        import torch
+
+        from ..kernels.native_ops import TERM_NAMES, native_step_ops_npu
+
+        n = self.nenv
+        cpu = self._npu_cpu_inputs
+        for name in (
+            "ref_pos", "ref_quat", "ref_lin", "ref_ang",
+            "robot_pos", "robot_quat", "robot_lin", "robot_ang",
+            "ref_anchor_pos", "ref_anchor_quat", "anchor_pos", "anchor_quat",
+            "joint_pos", "robot_joint_pos", "joint_vel", "robot_joint_vel",
+            "base_ang_vel", "last_action", "actions", "self_hits", "nan_mask",
+        ):
+            cpu[name].fill(0.0)
+        cpu["nan_mask"][:] = nan_env
+        idx = np.asarray(self.cmd_body_idx)
+        anchor_i = self.body_index[self.anchor_id]
+        for i in range(n):
+            if states[i] is None:
+                continue
+            st = states[i]
+            ref = refs[i]
+            cpu["ref_pos"][i] = ref["body_pos"][idx]
+            cpu["ref_quat"][i] = ref["body_quat"][idx]
+            cpu["ref_lin"][i] = ref["body_lin"][idx]
+            cpu["ref_ang"][i] = ref["body_ang"][idx]
+            cpu["robot_pos"][i] = st["body_pos"][idx]
+            cpu["robot_quat"][i] = st["body_quat"][idx]
+            cpu["robot_lin"][i] = st["body_lin"][idx]
+            cpu["robot_ang"][i] = st["body_ang"][idx]
+            cpu["ref_anchor_pos"][i] = ref["body_pos"][anchor_i]
+            cpu["ref_anchor_quat"][i] = ref["body_quat"][anchor_i]
+            cpu["anchor_pos"][i] = st["anchor_pos"]
+            cpu["anchor_quat"][i] = st["anchor_quat"]
+            cpu["joint_pos"][i] = ref["joint_pos"]
+            cpu["robot_joint_pos"][i] = self.datas[i].qpos[7:7 + self.nu]
+            cpu["joint_vel"][i] = ref["joint_vel"]
+            cpu["robot_joint_vel"][i] = self.datas[i].qvel[6:6 + self.nu]
+            cpu["base_ang_vel"][i] = self.datas[i].qvel[3:6]
+            cpu["last_action"][i] = self.last_action[i]
+            cpu["actions"][i] = actions[i]
+            cpu["self_hits"][i] = self_hits[i]
+
+        # 常驻 staging + 单次 H2D；kernel 使用 packed buffer 上的连续视图。
+        self._npu_packed_input.copy_(torch.from_numpy(self._npu_cpu_input_buffer))
+        native_step_ops_npu(self._npu_inputs, out=self._npu_outputs)
+        # 单次 D2H，再拆分 terms/reward/obs 视图。
+        self._npu_cpu_output_buffer[:] = self._npu_packed_output.cpu().numpy()
+        terms_array = self._npu_cpu_outputs["terms"]
+        reward = self._npu_cpu_outputs["reward"].copy()
+        obs = self._npu_cpu_outputs["obs"].copy()
+        obs[nan_env] = 0.0
         if self.obs_noise:
+            noise = self.obs_noise_stds
+            for i in range(n):
+                if states[i] is None:
+                    continue
+                obs[i, 44:47] += self.rng.normal(0.0, noise[0], 3)
+                obs[i, 47:50] += self.rng.normal(0.0, noise[1], 3)
+                obs[i, 50:53] += self.rng.normal(0.0, noise[2], 3)
+                obs[i, 53:75] += self.rng.normal(0.0, noise[3], 22)
+                obs[i, 75:97] += self.rng.normal(0.0, noise[4], 22)
+        terms = {name: terms_array[:, index].copy() for index, name in enumerate(TERM_NAMES)}
+        return terms, reward, obs
+
+    def _obs_row(self, i: int, st: dict, ref: dict, anchor_i: int, d,
+                 out: np.ndarray | None = None, add_noise: bool = True) -> np.ndarray:
+        ref_gravity = gravity_from_quat(ref["body_quat"][anchor_i])
+        if out is None:
+            out = np.empty(OBS_DIM, dtype=np.float32)
+        out[0:22] = ref["joint_pos"]
+        out[22:44] = ref["joint_vel"]
+        out[44:47] = ref_gravity
+        out[47:50] = st["gravity"]
+        out[50:53] = d.qvel[3:6]
+        out[53:75] = d.qpos[7:7 + self.nu] - self.default_joint
+        out[75:97] = d.qvel[6:6 + self.nu]
+        out[97:119] = self.last_action[i]
+        if self.obs_noise and add_noise:
             n = self.obs_noise_stds
-            obs[44:47] += self.rng.normal(0.0, n[0], 3)     # 参考 anchor 系重力
-            obs[47:50] += self.rng.normal(0.0, n[1], 3)     # 投影重力
-            obs[50:53] += self.rng.normal(0.0, n[2], 3)     # 基座角速度
-            obs[53:75] += self.rng.normal(0.0, n[3], 22)    # 关节位置
-            obs[75:97] += self.rng.normal(0.0, n[4], 22)    # 关节速度
-        return obs
+            out[44:47] += self.rng.normal(0.0, n[0], 3)
+            out[47:50] += self.rng.normal(0.0, n[1], 3)
+            out[50:53] += self.rng.normal(0.0, n[2], 3)
+            out[53:75] += self.rng.normal(0.0, n[3], 22)
+            out[75:97] += self.rng.normal(0.0, n[4], 22)
+        return out
+
+    def close(self) -> None:
+        """释放环境资源；当前原生 MuJoCo 对象由 GC 回收。"""
 
     def _obs(self) -> np.ndarray:
         """全量观测（评估/调试用）。"""
@@ -824,7 +1050,7 @@ class Q1TrackingEnv:
         for i, d in enumerate(self.datas):
             st = self._robot_state(d, i)
             ref = self._ref_at(self.t[i], i)
-            obs[i] = self._obs_row(i, st, ref, anchor_i, d)
+            self._obs_row(i, st, ref, anchor_i, d, out=obs[i])
         return obs
 
 
