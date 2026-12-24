@@ -575,7 +575,9 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
         grads = {n: p.grad.detach().cpu().numpy().copy() for n, p in net.named_parameters()}
         opt.step()
         updates.append({"loss": float(loss.detach()), "metrics": {k: float(v.detach()) for k, v in metrics.items()}, "grads": grads, "params": {n: p.detach().cpu().numpy().copy() for n, p in net.named_parameters()}})
-    replay["ppo"] = {"obs": obs.numpy(), "actions": actions.numpy(), "old_logp": old_logp.numpy(), "advantages": advantages.numpy(), "returns": returns.numpy(), "old_values": old_values.numpy(), "gradients_cpu": updates[0]["grads"], "parameters_cpu": updates[0]["params"]}
+    replay["ppo"] = {"obs": obs.numpy(), "actions": actions.numpy(), "old_logp": old_logp.numpy(), "advantages": advantages.numpy(), "returns": returns.numpy(), "old_values": old_values.numpy()}
+    replay["ppo"].update({f"gradient_{name}": value for name, value in updates[0]["grads"].items()})
+    replay["ppo"].update({f"parameter_{name}": value for name, value in updates[0]["params"].items()})
     result["ppo"] = {
         "loss": metric([updates[0]["loss"]], [updates[1]["loss"]]),
         "metrics": {k: metric([updates[0]["metrics"][k]], [updates[1]["metrics"][k]]) for k in updates[0]["metrics"]},
