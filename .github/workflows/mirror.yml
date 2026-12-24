@@ -1,0 +1,40 @@
+name: Mirror from AtomGit
+
+# AtomGit (https://atomgit.com/GewisLab/q1-task-bench) is the primary repository.
+# This workflow periodically pulls its default branch into the GitHub mirror.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-from-atomgit
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Sync main from AtomGit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitHub mirror
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Fetch AtomGit primary
+        run: |
+          set -euo pipefail
+          git remote remove atomgit 2>/dev/null || true
+          git remote add atomgit https://atomgit.com/GewisLab/q1-task-bench.git
+          git fetch --no-tags atomgit "+refs/heads/main:refs/remotes/atomgit/main"
+
+      - name: Fast-forward mirror
+        run: |
+          set -euo pipefail
+          git checkout main
+          git reset --hard refs/remotes/atomgit/main
+          git push origin main --force-with-lease
