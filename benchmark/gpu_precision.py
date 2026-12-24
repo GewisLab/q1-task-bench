@@ -626,7 +626,16 @@ def run_policy_checks(checkpoint: str, seed: int, out: Path) -> dict:
             session = ort.InferenceSession(str(onnx_path), providers=[provider], provider_options=options)
             replay["onnx"]["onnx_" + provider] = session.run(None, {"obs": x})[0]
     replay["checkpoint_roundtrip"] = {"model": cpu.state_dict()}
-    np.savez_compressed(out / "replay_tensors.npz", **{f"{group}_{name}": value for group, values in replay.items() if group != "checkpoint_roundtrip" for name, value in values.items()})
+    flat = {}
+    for group, values in replay.items():
+        if group == "checkpoint_roundtrip":
+            continue
+        for name, value in values.items():
+            if isinstance(value, dict):
+                flat.update({f"{group}_{name}_{field}": array for field, array in value.items()})
+            else:
+                flat[f"{group}_{name}"] = value
+    np.savez_compressed(out / "replay_tensors.npz", **flat)
     return result
 
 
