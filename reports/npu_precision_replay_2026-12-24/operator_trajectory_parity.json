@@ -1,0 +1,746 @@
+{
+  "device": "npu:0",
+  "scope": "NPU operator parity on non-reset native trajectory states",
+  "model": {
+    "nq": 29,
+    "nv": 28,
+    "nu": 44,
+    "nbody": 28,
+    "timestep": 0.002,
+    "integrator": 3,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "armature": [
+      0.0,
+      0.002
+    ],
+    "actuator_gainprm": [
+      1.0,
+      20.0,
+      30.0,
+      80.0
+    ],
+    "actuator_biasprm": [
+      -80.0,
+      -30.0,
+      -20.0,
+      -3.5,
+      -1.5,
+      -0.8,
+      0.0
+    ]
+  },
+  "frames": [
+    0,
+    1,
+    2,
+    9,
+    19,
+    49,
+    99,
+    199,
+    499
+  ],
+  "samples": 108,
+  "sources": [
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 0,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 1,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 2,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 9,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 19,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 49,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 99,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 199,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "frame": 499,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 0,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 1,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 2,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 9,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 19,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 49,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 99,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 199,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "frame": 499,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 0,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 1,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 2,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 9,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 19,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 49,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 99,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 199,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "frame": 499,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 0,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 1,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 2,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 9,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 19,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 49,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 99,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 199,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "zero",
+      "frame": 499,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 0,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 1,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 2,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 9,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 19,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 49,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 99,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 199,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "frame": 499,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 0,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 1,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 2,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 9,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 19,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 49,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 99,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 199,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "frame": 499,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 0,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 1,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 2,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 9,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 19,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 49,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 99,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 199,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "frame": 499,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 0,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 1,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 2,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 9,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 19,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 49,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 99,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 199,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "frame": 499,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 0,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 1,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 2,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 9,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 19,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 49,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 99,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 199,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "frame": 499,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 0,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 1,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 2,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 9,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 19,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 49,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 99,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 199,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "frame": 499,
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 0,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 1,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 2,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 9,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 19,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 49,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 99,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 199,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "frame": 499,
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 0,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 1,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 2,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 9,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 19,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 49,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 99,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 199,
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "frame": 499,
+      "source": "policy_native_mujoco_500.npz"
+    }
+  ],
+  "operators": {
+    "mass_matrix": {
+      "shape": [
+        108,
+        28,
+        28
+      ],
+      "max_abs": 8.53724942073697e-07,
+      "max_scaled_error": 0.01351173224284609,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "jacobian_linear": {
+      "shape": [
+        108,
+        26,
+        3,
+        28
+      ],
+      "max_abs": 1.62574799705828e-07,
+      "max_scaled_error": 0.006266706950729515,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "jacobian_angular": {
+      "shape": [
+        108,
+        26,
+        3,
+        28
+      ],
+      "max_abs": 4.915826732343476e-07,
+      "max_scaled_error": 0.02395825358596188,
+      "failed_elements": 0,
+      "pass": true
+    },
+    "rnea": {
+      "shape": [
+        108,
+        28
+      ],
+      "max_abs": 6.301405503350566e-05,
+      "max_scaled_error": 0.16946312064668548,
+      "failed_elements": 0,
+      "pass": true
+    }
+  },
+  "pass": true
+}

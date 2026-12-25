@@ -136,6 +136,48 @@ def test_rnea_acceleration_is_linear_in_qacc(reference):
     np.testing.assert_allclose(actual, expected, atol=2e-4, rtol=1e-5)
 
 
+def test_operators_match_nonreset_golden_trajectories(reference):
+    env, topology = reference
+    root = Path(__file__).resolve().parents[3]
+    states = []
+    for seed in (0, 42, 123, 2026):
+        for mode in ("zero", "policy"):
+            path = root / f"reports/gpu_precision_replay_2026-12-24/dynamics/seed_{seed}/{mode}_native_mujoco_500.npz"
+            with np.load(path, allow_pickle=False) as data:
+                for frame in (0, 19, 99, 499):
+                    states.append(tuple(data[name][frame, 0] for name in ("qpos", "qvel", "qacc")))
+    qpos, qvel, qacc = (np.stack([state[index] for state in states]) for index in range(3))
+    qp, qv, qa = (torch.from_numpy(value).float().to("npu:0") for value in (qpos, qvel, qacc))
+    mass = mass_matrix_npu(qp, topology).cpu().numpy()
+    jacp, jacr = jacobian_npu(qp, topology)
+    rnea = rnea_npu(qp, qv, qa, topology).cpu().numpy()
+    ref_jacp, ref_jacr = jacobian_mujoco(env.model, tuple(env.all_body_ids), qpos)
+    np.testing.assert_allclose(mass, mass_matrix_mujoco(env.model, qpos), atol=1e-5, rtol=1e-2)
+    np.testing.assert_allclose(jacp.cpu().numpy(), ref_jacp, atol=1e-5, rtol=1e-2)
+    np.testing.assert_allclose(jacr.cpu().numpy(), ref_jacr, atol=1e-5, rtol=1e-2)
+    np.testing.assert_allclose(rnea, rnea_mujoco(env.model, qpos, qvel, qacc), atol=1e-5, rtol=1e-2)
+
+
+def test_dynamics_rejects_invalid_contract(reference):
+    _, topology = reference
+    qpos, qvel, qacc = _random_state(reference, n=2)
+    qp = torch.from_numpy(qpos).float().to("npu:0")
+    qv = torch.from_numpy(qvel).float().to("npu:0")
+    qa = torch.from_numpy(qacc).float().to("npu:0")
+    with pytest.raises(ValueError, match="批次不能为空"):
+        rnea_npu(qp[:0], qv[:0], qa[:0], topology)
+    with pytest.raises(ValueError, match="连续"):
+        rnea_npu(torch.zeros((2, 58), device="npu:0")[:, ::2], qv, qa, topology)
+    with pytest.raises(ValueError, match="连续"):
+        rnea_npu(qp, torch.zeros((2, 56), device="npu:0")[:, ::2], qa, topology)
+    with pytest.raises(ValueError, match="qacc"):
+        rnea_npu(qp, qv, torch.zeros((2, 56), device="npu:0")[:, ::2], topology)
+    with pytest.raises(ValueError, match="批次不能为空"):
+        mass_matrix_npu(qp[:0], topology)
+    with pytest.raises(ValueError, match="连续"):
+        jacobian_npu(torch.zeros((2, 58), device="npu:0")[:, ::2], topology)
+
+
 def test_dynamics_rejects_cpu_and_fp64(reference):
     _, topology = reference
     qpos, qvel, qacc = _random_state(reference, n=2)

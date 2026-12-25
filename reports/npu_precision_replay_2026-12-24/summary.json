@@ -3,7 +3,8 @@
   "device": "npu:0",
   "policy_ppo_onnx_pass": true,
   "npu_operator_reset_pass": true,
-  "dynamics_warp_cpu_replay_pass": true,
+  "npu_operator_trajectory_pass": true,
+  "dynamics_warp_cpu_replay_pass": null,
   "npu_dynamics_pass": null,
-  "scope": "NPU policy/PPO and reset operators; dynamics is a Warp CPU replay harness, not NPU physics"
+  "scope": "NPU policy/PPO, reset operators and non-reset trajectory operators; dynamics is a Warp CPU replay harness, not NPU physics"
 }

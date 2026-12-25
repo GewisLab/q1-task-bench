@@ -71,16 +71,35 @@ def _quat_matrix(q: torch.Tensor) -> torch.Tensor:
     ).reshape(q.shape[:-1] + (3, 3))
 
 
-def _validate(qpos: torch.Tensor, qvel: torch.Tensor, topology: Q1Topology) -> int:
-    if not qpos.is_npu or not qvel.is_npu:
-        raise ValueError("qpos/qvel 必须为 NPU tensor")
-    if qpos.dtype != torch.float32 or qvel.dtype != torch.float32:
-        raise ValueError("qpos/qvel 必须为 float32")
-    if qpos.ndim != 2 or qpos.shape[1] != 29 or qvel.shape != (qpos.shape[0], Q1_NV):
-        raise ValueError("qpos/qvel 形状不符合 Q1 契约")
+def _validate_qpos(qpos: torch.Tensor, topology: Q1Topology) -> int:
+    if not isinstance(qpos, torch.Tensor) or not qpos.is_npu:
+        raise ValueError("qpos 必须为 NPU tensor")
+    if qpos.dtype != torch.float32:
+        raise ValueError("qpos 必须为 float32")
+    if qpos.ndim != 2 or qpos.shape[1] != 29:
+        raise ValueError("qpos 形状必须为 (N,29)")
+    if qpos.shape[0] == 0:
+        raise ValueError("qpos 批次不能为空")
+    if not qpos.is_contiguous():
+        raise ValueError("qpos 必须为连续 tensor")
     if topology.num_bodies != 26:
         raise ValueError("当前动力学算子仅支持 Q1 26 body 拓扑")
     return qpos.shape[0]
+
+
+def _validate(qpos: torch.Tensor, qvel: torch.Tensor, topology: Q1Topology) -> int:
+    nenv = _validate_qpos(qpos, topology)
+    if not isinstance(qvel, torch.Tensor) or not qvel.is_npu:
+        raise ValueError("qvel 必须为 NPU tensor")
+    if qvel.dtype != torch.float32:
+        raise ValueError("qvel 必须为 float32")
+    if qvel.shape != (nenv, Q1_NV):
+        raise ValueError("qvel 形状必须为 (N,28)")
+    if not qvel.is_contiguous():
+        raise ValueError("qvel 必须为连续 tensor")
+    if qvel.device != qpos.device:
+        raise ValueError("qvel 必须与 qpos 位于同一 NPU 设备")
+    return nenv
 
 
 _CONSTANT_CACHE: dict[tuple[int, str], tuple[weakref.ReferenceType, dict[str, torch.Tensor]]] = {}
@@ -275,6 +294,7 @@ def _rnea_npu_impl(
         or qacc.dtype != torch.float32
         or qacc.device != qpos.device
         or qacc.shape != (nenv, Q1_NV)
+        or not qacc.is_contiguous()
     ):
         raise ValueError("qacc 必须为同设备 float32 (N,nv) NPU tensor")
     from .kernels.common import HAS_TRITON
@@ -335,11 +355,7 @@ def rnea_npu(
 
 def mass_matrix_npu(qpos: torch.Tensor, topology: Q1Topology) -> torch.Tensor:
     """Dense mass matrix on NPU from 28 fused RNEA basis evaluations."""
-    nenv = _validate(
-        qpos,
-        torch.zeros((qpos.shape[0], Q1_NV), dtype=qpos.dtype, device=qpos.device),
-        topology,
-    )
+    nenv = _validate_qpos(qpos, topology)
     constants = _constants(topology, qpos.device)
     qvel = torch.zeros((nenv, Q1_NV), dtype=qpos.dtype, device=qpos.device)
     columns = [
@@ -355,11 +371,7 @@ def jacobian_npu(
     poses: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """World-frame body-origin Jacobians, optionally reusing FK poses."""
-    nenv = _validate(
-        qpos,
-        torch.zeros((qpos.shape[0], Q1_NV), dtype=qpos.dtype, device=qpos.device),
-        topology,
-    )
+    nenv = _validate_qpos(qpos, topology)
     if poses is None:
         poses = batched_fk_npu(qpos, topology)
     if (
@@ -368,6 +380,7 @@ def jacobian_npu(
         or poses.dtype != torch.float32
         or poses.device != qpos.device
         or poses.shape != (nenv, topology.num_bodies, 7)
+        or not poses.is_contiguous()
     ):
         raise ValueError("poses 必须为同设备 float32 (N,26,7) NPU tensor")
     from .kernels.common import HAS_TRITON

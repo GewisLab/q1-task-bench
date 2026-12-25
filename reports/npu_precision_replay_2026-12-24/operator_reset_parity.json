@@ -1,6 +1,38 @@
 {
   "device": "npu:0",
   "scope": "operator parity on golden native reset state; not full NPU dynamics",
+  "model": {
+    "nq": 29,
+    "nv": 28,
+    "nu": 44,
+    "nbody": 28,
+    "timestep": 0.002,
+    "integrator": 3,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "armature": [
+      0.0,
+      0.002
+    ],
+    "actuator_gainprm": [
+      1.0,
+      20.0,
+      30.0,
+      80.0
+    ],
+    "actuator_biasprm": [
+      -80.0,
+      -30.0,
+      -20.0,
+      -3.5,
+      -1.5,
+      -0.8,
+      0.0
+    ]
+  },
   "operators": {
     "mass_matrix": {
       "shape": [

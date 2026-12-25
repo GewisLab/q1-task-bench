@@ -45,9 +45,8 @@ def run_policy_replay(golden: Path, checkpoint: Path, device: str, out: Path, at
     repo = Path(__file__).resolve().parents[1]
     if str(repo) not in sys.path:
         sys.path.insert(0, str(repo))
-    from q1_ascend.training.ppo import ActorCritic, PPOConfig, ppo_loss
-
     from benchmark.gpu_precision import load_official_policy
+    from q1_ascend.training.ppo import ActorCritic, PPOConfig, ppo_loss
 
     if not device.startswith("npu") or not torch.npu.is_available():
         raise RuntimeError("黄金回放必须使用可用 NPU，禁止 CPU fallback")
@@ -105,6 +104,7 @@ def run_policy_replay(golden: Path, checkpoint: Path, device: str, out: Path, at
 
 def run_operator_replay(golden: Path, official: Path, device: str, out: Path, atol: float, rtol: float) -> dict:
     import mujoco
+    from q1_ascend.envs.q1_model import build_q1_model
     from q1_ascend.physics.dynamics import jacobian_npu, mass_matrix_npu, rnea_npu
     from q1_ascend.physics.reference import (
         jacobian_mujoco,
@@ -114,7 +114,7 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
     from q1_ascend.physics.topology import Q1Topology
 
     xml = official / "src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml"
-    model = mujoco.MjModel.from_xml_path(str(xml))
+    model = build_q1_model(str(xml))
     terrain_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "terrain")
     body_ids = tuple(i for i in range(1, model.nbody) if i != terrain_id)
     topology = Q1Topology.from_model(model, body_ids)
@@ -128,6 +128,7 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
     result = {
         "device": device,
         "scope": "operator parity on golden native reset state; not full NPU dynamics",
+        "model": _model_summary(model),
         "operators": {},
     }
     for name, actual, reference in (
@@ -139,6 +140,108 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
         result["operators"][name] = _metric(name, actual, reference, atol, rtol)
     result["pass"] = all(row["pass"] for row in result["operators"].values())
     _write(out / "operator_reset_parity.json", result)
+    return result
+
+
+def _model_summary(model) -> dict:
+    return {
+        "nq": int(model.nq),
+        "nv": int(model.nv),
+        "nu": int(model.nu),
+        "nbody": int(model.nbody),
+        "timestep": float(model.opt.timestep),
+        "integrator": int(model.opt.integrator),
+        "gravity": [float(value) for value in model.opt.gravity],
+        "armature": sorted({float(value) for value in model.dof_armature}),
+        "actuator_gainprm": sorted({float(value) for value in model.actuator_gainprm[:, 0]}),
+        "actuator_biasprm": sorted({float(value) for value in model.actuator_biasprm[:, 1:3].ravel()}),
+    }
+
+
+def run_operator_trajectory_replay(
+    golden: Path,
+    official: Path,
+    device: str,
+    out: Path,
+    seeds: list[int],
+    atol: float,
+    rtol: float,
+) -> dict:
+    import mujoco
+    from q1_ascend.envs.q1_model import build_q1_model
+    from q1_ascend.physics.dynamics import jacobian_npu, mass_matrix_npu, rnea_npu
+    from q1_ascend.physics.reference import (
+        jacobian_mujoco,
+        mass_matrix_mujoco,
+        rnea_mujoco,
+    )
+    from q1_ascend.physics.topology import Q1Topology
+
+    if not device.startswith("npu") or not torch.npu.is_available():
+        raise RuntimeError("非 reset 算子回放必须使用可用 NPU，禁止 CPU fallback")
+    xml = official / "src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml"
+    model = build_q1_model(str(xml))
+    terrain_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "terrain")
+    body_ids = tuple(i for i in range(1, model.nbody) if i != terrain_id)
+    topology = Q1Topology.from_model(model, body_ids)
+    frames = (0, 1, 2, 9, 19, 49, 99, 199, 499)
+    states = []
+    sources = []
+    for seed in seeds:
+        reference_dir = golden / "dynamics" / f"seed_{seed}"
+        for mode in ("zero", "script", "policy"):
+            path = reference_dir / f"{mode}_native_mujoco_500.npz"
+            with np.load(path, allow_pickle=False) as archive:
+                for frame in frames:
+                    states.append(
+                        tuple(
+                            np.asarray(archive[name][frame, 0], dtype=np.float32)
+                            for name in ("qpos", "qvel", "qacc")
+                        )
+                    )
+                    sources.append({"seed": seed, "mode": mode, "frame": frame, "source": path.name})
+    qpos, qvel, qacc = (np.stack([state[index] for state in states]) for index in range(3))
+    qp, qv, qa = (torch.from_numpy(value).to(device) for value in (qpos, qvel, qacc))
+    mass = mass_matrix_npu(qp, topology).cpu().numpy()
+    jacp, jacr = jacobian_npu(qp, topology)
+    rnea = rnea_npu(qp, qv, qa, topology).cpu().numpy()
+    ref_jacp, ref_jacr = jacobian_mujoco(model, body_ids, qpos)
+    actual = {
+        "mass_matrix": mass,
+        "jacobian_linear": jacp.cpu().numpy(),
+        "jacobian_angular": jacr.cpu().numpy(),
+        "rnea": rnea,
+    }
+    expected = {
+        "mass_matrix": mass_matrix_mujoco(model, qpos),
+        "jacobian_linear": ref_jacp,
+        "jacobian_angular": ref_jacr,
+        "rnea": rnea_mujoco(model, qpos, qvel, qacc),
+    }
+    rows = {}
+    for name, value in actual.items():
+        rows[name] = _metric(name, value, expected[name], atol, rtol)
+    candidate_dir = out / "operator_trajectory"
+    candidate_dir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        candidate_dir / "inputs.npz",
+        qpos=qpos,
+        qvel=qvel,
+        qacc=qacc,
+        source=np.asarray(json.dumps(sources)),
+    )
+    np.savez_compressed(candidate_dir / "outputs.npz", **actual)
+    result = {
+        "device": device,
+        "scope": "NPU operator parity on non-reset native trajectory states",
+        "model": _model_summary(model),
+        "frames": list(frames),
+        "samples": len(states),
+        "sources": sources,
+        "operators": rows,
+        "pass": all(row["pass"] for row in rows.values()),
+    }
+    _write(out / "operator_trajectory_parity.json", result)
     return result
 
 
@@ -210,6 +313,9 @@ def main() -> None:
     args.output.mkdir(parents=True, exist_ok=True)
     policy = run_policy_replay(args.golden, args.checkpoint, args.device, args.output, args.atol, args.rtol)
     operators = run_operator_replay(args.golden, args.official, args.device, args.output, args.atol, args.rtol)
+    trajectory_operators = run_operator_trajectory_replay(
+        args.golden, args.official, args.device, args.output, args.seeds, args.atol, args.rtol
+    )
     dynamics = None if args.skip_dynamics else run_dynamics_replay(
         args.golden, args.official, args.output, args.seeds, args.atol, args.rtol
     )
@@ -218,13 +324,14 @@ def main() -> None:
         "device": args.device,
         "policy_ppo_onnx_pass": policy["pass"],
         "npu_operator_reset_pass": operators["pass"],
+        "npu_operator_trajectory_pass": trajectory_operators["pass"],
         "dynamics_warp_cpu_replay_pass": None if dynamics is None else dynamics["pass"],
         "npu_dynamics_pass": None,
-        "scope": "NPU policy/PPO and reset operators; dynamics is a Warp CPU replay harness, not NPU physics",
+        "scope": "NPU policy/PPO, reset operators and non-reset trajectory operators; dynamics is a Warp CPU replay harness, not NPU physics",
     }
     _write(args.output / "summary.json", summary)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
-    if not policy["pass"] or not operators["pass"] or dynamics is not None and not dynamics["pass"]:
+    if not policy["pass"] or not operators["pass"] or not trajectory_operators["pass"] or dynamics is not None and not dynamics["pass"]:
         raise SystemExit(1)
 
 
