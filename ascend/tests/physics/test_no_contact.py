@@ -112,6 +112,26 @@ def test_no_contact_control_step_matches_twenty_steps(reference):
     assert expected.ncon == 0
 
 
+def test_no_contact_substep_matches_active_joint_limit(reference):
+    env, model, topology = reference
+    root = Path(__file__).resolve().parents[3]
+    with np.load(root / "reports/gpu_precision_replay_2026-12-24/dynamics/seed_42/policy_native_mujoco_500.npz", allow_pickle=False) as data:
+        qpos, qvel, action = (data[name][201, 0] for name in ("qpos", "qvel", "action"))
+    stepper = NoContactStepper(model, topology)
+    stepper.reset(
+        torch.from_numpy(qpos[None].astype(np.float32)).to("npu:0"),
+        torch.from_numpy(qvel[None].astype(np.float32)).to("npu:0"),
+    )
+    target = env.default_joint + 0.25 * action
+    qacc = stepper.substep(torch.from_numpy(target[None].astype(np.float32)).to("npu:0"))
+    expected = _mujoco_substep(env, model, qpos, qvel, target)
+    np.testing.assert_allclose(qacc.cpu().numpy()[0], expected.qacc, atol=2e-3, rtol=1e-4)
+    np.testing.assert_allclose(stepper.qvel.cpu().numpy()[0], expected.qvel, atol=2e-6, rtol=1e-5)
+    np.testing.assert_allclose(stepper.qpos.cpu().numpy()[0], expected.qpos, atol=2e-7, rtol=1e-5)
+    assert stepper.last_limit_joint_ids.size >= 1
+    assert stepper.last_kkt_residual < 1e-8
+
+
 def test_no_contact_rejects_invalid_inputs(reference):
     _env, model, topology = reference
     with pytest.raises(ValueError, match="linalg.solve"):

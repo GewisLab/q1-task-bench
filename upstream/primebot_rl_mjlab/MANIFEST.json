@@ -1,0 +1,37 @@
+{
+  "schema": "q1-upstream-bundle-manifest-v1",
+  "upstream": {
+    "repository": "QyroTech/qyro_rl_mjlab",
+    "base_commit": "c03c9c76358d2a75c425200f4cef80fd4f02e8a6",
+    "pull_request": 2,
+    "head_repository": "hackerjackL/qyro_rl_mjlab",
+    "head_branch": "proposal/vendor-neutral-device-plan",
+    "head_commit": "e2dc92091671335a1c3cac494dfe6523222878cb"
+  },
+  "files": [
+    {
+      "path": "src/device_plan.py",
+      "bytes": 1707,
+      "sha256": "ab5b8756b3dd57142138ef736669d57482a12b58378bb8afdf455fd04e645c4b",
+      "git_blob_sha": "e41dbdcb282e19988ad5754a89fa1b69f831d840"
+    },
+    {
+      "path": "src/benchmark_schema.py",
+      "bytes": 1765,
+      "sha256": "1ce10bd294569bf12a66595337652b8bc21ba1b2369af0c37d522b98fb82617d",
+      "git_blob_sha": "7dfab9926b08b82dd3dc121011afb19dd0baf315"
+    },
+    {
+      "path": "src/parity_metrics.py",
+      "bytes": 1236,
+      "sha256": "cc5fa9be7cb0e9d263187d40333cac39d5c9d6ded6d48898c1f2543bb67d5a56",
+      "git_blob_sha": "784678f922619f054332ee7371a641d6c3873b35"
+    },
+    {
+      "path": "tests/test_generic_contracts.py",
+      "bytes": 2016,
+      "sha256": "267b6d2b66736a622cf0e76b85120f68db902176779f650559b79e4b37eb81db",
+      "git_blob_sha": "fa065f6547b26350fc8ea4ce9c15ed800fd23b3b"
+    }
+  ]
+}

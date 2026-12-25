@@ -89,7 +89,8 @@ q1-ascend-physics-bench --output reports/physics_benchmark.json
 ## 上游协作
 
 - Issue / PR 走**临时 fork** 流程：`ag-cli repo fork` → 修改 → PR → 合并后删除 fork
-- 当前进行中：PrimebotTech/primebot_rl_mjlab#1（设备抽象讨论）+ PR#1
+- 当前进行中：`QyroTech/qyro_rl_mjlab` issue #1（DevicePlan 提案）+ PR #2（vendor-neutral device/benchmark/parity bundle）
+- AtomGit 是唯一发布源；GitHub 仅用于启元上游 PR/Issue，不同步 GewisLab 自有仓库。
 
 ## 许可
 

@@ -91,6 +91,15 @@ def test_limit_qp_matches_analytic_single_constraint():
     assert residual < 1e-12
 
 
+def test_limit_qp_converges_for_ill_conditioned_spd_matrix():
+    matrix = np.array([[1.4206004468343265, -0.17931281216827488], [-0.17931281216827488, 0.022742263516389676]])
+    linear = np.array([-8.341402416646236, -6.6615995083515545])
+    force, residual = _solve_limit_qp(matrix, linear)
+    assert np.all(force >= 0)
+    assert residual < 1e-8
+    np.testing.assert_allclose(matrix @ force + linear, 0.0, atol=1e-8)
+
+
 def test_fp64_oracle_rejects_invalid_state(reference):
     model, _contact_disabled, _oracle = reference
     oracle = FPOracle(model)

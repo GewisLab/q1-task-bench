@@ -10,7 +10,12 @@ except ImportError:
     pass
 
 from q1_ascend.envs.tracking_env import Q1TrackingEnv
-from q1_ascend.physics.dynamics import jacobian_npu, mass_matrix_npu, rnea_npu
+from q1_ascend.physics.dynamics import (
+    jacobian_npu,
+    mass_matrix_crba_npu,
+    mass_matrix_npu,
+    rnea_npu,
+)
 from q1_ascend.physics.reference import (
     jacobian_mujoco,
     mass_matrix_mujoco,
@@ -55,6 +60,17 @@ def test_mass_matrix_matches_mujoco(reference):
     expected = mass_matrix_mujoco(env.model, qpos)
     np.testing.assert_allclose(actual, expected, atol=1e-4, rtol=1e-5)
     np.testing.assert_allclose(actual, actual.transpose(0, 2, 1), atol=1e-4, rtol=1e-5)
+
+
+def test_crba_mass_matrix_matches_mujoco(reference):
+    env, topology = reference
+    qpos, _, _ = _random_state(reference)
+    actual = mass_matrix_crba_npu(
+        torch.from_numpy(qpos).float().to("npu:0"), topology
+    ).cpu().numpy()
+    expected = mass_matrix_mujoco(env.model, qpos)
+    np.testing.assert_allclose(actual, expected, atol=2e-6, rtol=2e-6)
+    np.testing.assert_allclose(actual, actual.transpose(0, 2, 1), atol=0, rtol=0)
 
 
 def test_jacobian_matches_mujoco(reference):

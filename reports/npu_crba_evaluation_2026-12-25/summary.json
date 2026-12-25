@@ -1,0 +1,21 @@
+{
+  "schema": "q1-crba-evaluation-v1",
+  "device": "npu:0",
+  "default_enabled": false,
+  "reason": "CRBA did not meet the required 2x speedup at N=64 and N=256",
+  "accuracy_108_states": {
+    "rnea_max_abs": 2.3780549942564733e-6,
+    "crba_max_abs": 2.437659639031864e-6,
+    "tolerance": "atol=1e-5, rtol=1e-2",
+    "pass": true
+  },
+  "mass_latency_ms": {
+    "64": {"rnea": 13.626585993915796, "crba": 45.34390401095152},
+    "256": {"rnea": 39.23947411344776, "crba": 44.69420197419822},
+    "1024": {"rnea": 141.35072599165142, "crba": 47.10975796915591}
+  },
+  "no_contact_20_steps": {
+    "rnea": {"qacc_max_abs": 0.00039644211824807485, "candidate_ms_per_control_step": 113.74956098152325},
+    "crba": {"qacc_max_abs": 0.0005360295344729593, "candidate_ms_per_control_step": 440.16506003681572}
+  }
+}

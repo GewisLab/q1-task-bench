@@ -66,9 +66,9 @@
     }
   ],
   "timing": {
-    "oracle_seconds": 10.7092366584111,
-    "reference_seconds": 1.8815655859652907,
-    "oracle_ms_per_control_step": 21.4184733168222
+    "oracle_seconds": 10.66569736925885,
+    "reference_seconds": 1.8155917080584913,
+    "oracle_ms_per_control_step": 21.3313947385177
   },
   "checkpoints": {
     "20": {

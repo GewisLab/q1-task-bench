@@ -365,6 +365,88 @@ def mass_matrix_npu(qpos: torch.Tensor, topology: Q1Topology) -> torch.Tensor:
     return torch.stack(columns, dim=2) + torch.diag_embed(constants["dof_armature"])[None]
 
 
+def _skew(v: torch.Tensor) -> torch.Tensor:
+    x, y, z = v.unbind(-1)
+    zero = torch.zeros_like(x)
+    return torch.stack((zero, -z, y, z, zero, -x, -y, x, zero), dim=-1).reshape(
+        v.shape[:-1] + (3, 3)
+    )
+
+
+def mass_matrix_crba_npu(qpos: torch.Tensor, topology: Q1Topology) -> torch.Tensor:
+    """Dense mass matrix from a batched composite-rigid-body recursion."""
+    nenv = _validate_qpos(qpos, topology)
+    constants = _constants(topology, qpos.device)
+    poses = batched_fk_npu(qpos, topology)
+    quat = poses[..., 3:7]
+    body_rotation = _quat_matrix(_quat_mul(quat, constants["body_iquat"][None]))
+    inertia_world = (
+        body_rotation
+        @ torch.diag_embed(constants["body_inertia"])[None]
+        @ body_rotation.transpose(-1, -2)
+    )
+    com = _quat_rotate(quat, constants["body_ipos"][None])
+    mass = constants["body_mass"][None]
+    com_outer = com[..., :, None] * com[..., None, :]
+    rotational = inertia_world + mass[..., None, None] * (
+        (com * com).sum(-1)[..., None, None] * torch.eye(3, device=qpos.device)
+        - com_outer
+    )
+    coupling = mass[..., None, None] * _skew(com)
+    spatial = torch.zeros(
+        (nenv, topology.num_bodies, 6, 6), dtype=qpos.dtype, device=qpos.device
+    )
+    spatial[..., :3, :3] = rotational
+    spatial[..., :3, 3:] = coupling
+    spatial[..., 3:, :3] = -coupling
+    spatial[..., 3:, 3:] = mass[..., None, None] * torch.eye(3, device=qpos.device)
+
+    motion = torch.zeros(
+        (nenv, topology.num_bodies, 6, Q1_NV), dtype=qpos.dtype, device=qpos.device
+    )
+    root = topology.joint_types.index(JOINT_FREE)
+    motion[:, root, 3:, :3] = torch.eye(3, device=qpos.device)
+    motion[:, root, :3, 3:6] = _quat_matrix(quat[:, root])
+    for body, joint_type in enumerate(topology.joint_types):
+        if joint_type not in (JOINT_HINGE, JOINT_SLIDE):
+            continue
+        axis = _quat_rotate(quat[:, body], constants["joint_axes"][body])
+        dof = topology.dof_addresses[body]
+        if joint_type == JOINT_HINGE:
+            anchor = _quat_rotate(quat[:, body], constants["joint_anchors"][body])
+            linear = _cross(axis, -anchor)
+            motion[:, body, :3, dof] = axis
+            motion[:, body, 3:, dof] = linear
+        else:
+            motion[:, body, 3:, dof] = axis
+
+    transforms = {}
+    for body in range(topology.num_bodies - 1, -1, -1):
+        parent = topology.parents[body]
+        if parent < 0:
+            continue
+        offset = poses[:, body, :3] - poses[:, parent, :3]
+        transform = torch.eye(6, dtype=qpos.dtype, device=qpos.device).expand(nenv, -1, -1).clone()
+        transform[:, 3:, :3] = -_skew(offset)
+        transforms[body] = transform
+        spatial[:, parent] = spatial[:, parent] + (
+            transform.transpose(-1, -2) @ spatial[:, body] @ transform
+        )
+
+    projected = spatial @ motion
+    out = torch.zeros((nenv, Q1_NV, Q1_NV), dtype=qpos.dtype, device=qpos.device)
+    for body in range(topology.num_bodies - 1, -1, -1):
+        out = out + motion[:, body].transpose(-1, -2) @ projected[:, body]
+        parent = topology.parents[body]
+        if parent >= 0:
+            projected[:, parent] = projected[:, parent] + (
+                transforms[body].transpose(-1, -2) @ projected[:, body]
+            )
+    upper = torch.triu(out)
+    out = upper + torch.triu(out, diagonal=1).transpose(-1, -2)
+    return out + torch.diag_embed(constants["dof_armature"])[None]
+
+
 def jacobian_npu(
     qpos: torch.Tensor,
     topology: Q1Topology,

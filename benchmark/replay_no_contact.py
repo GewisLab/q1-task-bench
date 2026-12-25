@@ -95,7 +95,9 @@ def run(args) -> dict:
     action_batch = np.stack(actions)
     nenv = qpos0.shape[0]
 
-    stepper = NoContactStepper(model, topology, device=args.device, solve_device="cpu")
+    stepper = NoContactStepper(
+        model, topology, device=args.device, solve_device="cpu", mass_backend=args.mass_backend
+    )
     stepper.reset(
         torch.from_numpy(qpos0.astype(np.float32)).to(args.device),
         torch.from_numpy(qvel0.astype(np.float32)).to(args.device),
@@ -111,10 +113,9 @@ def run(args) -> dict:
     reference_qpos = np.empty((args.steps, nenv, 29), dtype=np.float64)
     reference_qvel = np.empty((args.steps, nenv, 28), dtype=np.float64)
     reference_qacc = np.empty((args.steps, nenv, 28), dtype=np.float64)
-    candidate_limit_rows: set[int] = set()
-    reference_limit_rows: set[int] = set()
-    first_candidate_limit_step: int | None = None
-    first_reference_limit_step: int | None = None
+    candidate_limit_counts = np.empty((args.steps, nenv), dtype=np.int32)
+    reference_limit_counts = np.empty((args.steps, nenv), dtype=np.int32)
+    kkt_residual = np.empty(args.steps, dtype=np.float64)
     candidate_seconds = 0.0
     reference_seconds = 0.0
 
@@ -127,6 +128,8 @@ def run(args) -> dict:
         candidate_qpos[step] = stepper.qpos.cpu().numpy()
         candidate_qvel[step] = stepper.qvel.cpu().numpy()
         candidate_qacc[step] = stepper.last_qacc.cpu().numpy()
+        candidate_limit_counts[step] = stepper.last_limit_counts
+        kkt_residual[step] = stepper.last_kkt_residual
 
         started = time.perf_counter()
         targets = default_joint[None] + 0.25 * action_batch[:, step]
@@ -138,19 +141,25 @@ def run(args) -> dict:
             reference_qpos[step, row] = data.qpos
             reference_qvel[step, row] = data.qvel
             reference_qacc[step, row] = data.qacc
+            reference_limit_counts[step, row] = data.nefc
         reference_seconds += time.perf_counter() - started
 
-        candidate_joint = candidate_qpos[step, :, 7:]
-        reference_joint = reference_qpos[step, :, 7:]
-        low, high = model.jnt_range[model.jnt_type == mujoco.mjtJoint.mjJNT_HINGE].T
-        if np.any(candidate_joint < low - 1e-8) or np.any(candidate_joint > high + 1e-8):
-            if first_candidate_limit_step is None:
-                first_candidate_limit_step = step + 1
-            candidate_limit_rows.update(np.nonzero(np.any((candidate_joint < low - 1e-8) | (candidate_joint > high + 1e-8), axis=1))[0].tolist())
-        if np.any(reference_joint < low - 1e-8) or np.any(reference_joint > high + 1e-8):
-            if first_reference_limit_step is None:
-                first_reference_limit_step = step + 1
-            reference_limit_rows.update(np.nonzero(np.any((reference_joint < low - 1e-8) | (reference_joint > high + 1e-8), axis=1))[0].tolist())
+    qpos_fail = np.any(
+        np.abs(candidate_qpos - reference_qpos)
+        > args.atol + args.rtol * np.abs(reference_qpos),
+        axis=2,
+    )
+    qvel_fail = np.any(
+        np.abs(candidate_qvel - reference_qvel)
+        > args.atol + args.rtol * np.abs(reference_qvel),
+        axis=2,
+    )
+    qacc_fail = np.any(
+        np.abs(candidate_qacc - reference_qacc)
+        > args.qacc_atol + args.qacc_rtol * np.abs(reference_qacc),
+        axis=2,
+    )
+    limit_mismatch = candidate_limit_counts != reference_limit_counts
 
     checkpoints = {}
     for steps in (20, 100, 500):
@@ -172,23 +181,35 @@ def run(args) -> dict:
                 and np.isfinite(candidate_qvel[:, row]).all()
                 and np.isfinite(candidate_qacc[:, row]).all()
             ),
-            "candidate_limit_activation": row in candidate_limit_rows,
-            "reference_limit_activation": row in reference_limit_rows,
+            "candidate_limit_activation": bool(np.any(candidate_limit_counts[:, row])),
+            "reference_limit_activation": bool(np.any(reference_limit_counts[:, row])),
+            "limit_mismatch": bool(np.any(limit_mismatch[:, row])),
             "max_abs_qpos": float(np.max(np.abs(candidate_qpos[:, row] - reference_qpos[:, row]))),
             "max_abs_qvel": float(np.max(np.abs(candidate_qvel[:, row] - reference_qvel[:, row]))),
+            "max_abs_qacc": float(np.max(np.abs(candidate_qacc[:, row] - reference_qacc[:, row]))),
+            "first_qpos_over": int(np.flatnonzero(qpos_fail[:, row])[0] + 1) if np.any(qpos_fail[:, row]) else None,
+            "first_qvel_over": int(np.flatnonzero(qvel_fail[:, row])[0] + 1) if np.any(qvel_fail[:, row]) else None,
+            "first_qacc_over": int(np.flatnonzero(qacc_fail[:, row])[0] + 1) if np.any(qacc_fail[:, row]) else None,
+            "first_candidate_limit_step": int(np.flatnonzero(candidate_limit_counts[:, row])[0] + 1) if np.any(candidate_limit_counts[:, row]) else None,
+            "first_reference_limit_step": int(np.flatnonzero(reference_limit_counts[:, row])[0] + 1) if np.any(reference_limit_counts[:, row]) else None,
         }
 
     finite = all(row["finite"] for row in per_trajectory.values())
-    limit_supported = not candidate_limit_rows and not reference_limit_rows
+    limit_consistent = not np.any(limit_mismatch)
+    all_steps_pass = not (np.any(qpos_fail) or np.any(qvel_fail) or np.any(qacc_fail))
     metrics_pass = all(
         metric["pass"] for checkpoint in checkpoints.values() for metric in checkpoint.values()
     )
+    first_candidate_limit_step = int(np.flatnonzero(np.any(candidate_limit_counts, axis=1))[0] + 1) if np.any(candidate_limit_counts) else None
+    first_reference_limit_step = int(np.flatnonzero(np.any(reference_limit_counts, axis=1))[0] + 1) if np.any(reference_limit_counts) else None
+    first_limit_mismatch_step = int(np.flatnonzero(np.any(limit_mismatch, axis=1))[0] + 1) if np.any(limit_mismatch) else None
     result = {
-        "schema": "q1-no-contact-replay-v1",
+        "schema": "q1-no-contact-replay-v2",
         "device": args.device,
-        "scope": "experimental fixed-Q1 no-contact hybrid dynamics; excludes contact, friction, joint-limit constraints, CCD and warmstart",
+        "scope": "experimental fixed-Q1 no-contact hybrid dynamics with joint limits; excludes contact, friction, CCD and warmstart",
         "model": _model_summary(model),
         "solve_device": "cpu_explicit",
+        "mass_backend": args.mass_backend,
         "cpu_solve_count": stepper.cpu_solve_count,
         "steps": args.steps,
         "trajectories": nenv,
@@ -200,14 +221,17 @@ def run(args) -> dict:
         },
         "checkpoints": checkpoints,
         "per_trajectory": per_trajectory,
-        "candidate_limit_activation": bool(candidate_limit_rows),
-        "reference_limit_activation": bool(reference_limit_rows),
+        "candidate_limit_activation": bool(np.any(candidate_limit_counts)),
+        "reference_limit_activation": bool(np.any(reference_limit_counts)),
         "first_candidate_limit_step": first_candidate_limit_step,
         "first_reference_limit_step": first_reference_limit_step,
+        "first_limit_mismatch_step": first_limit_mismatch_step,
+        "max_kkt_residual": float(kkt_residual.max()),
         "finite": finite,
-        "limit_supported": limit_supported,
+        "limit_consistent": limit_consistent,
+        "all_steps_pass": all_steps_pass,
         "metrics_pass": metrics_pass,
-        "pass": bool(finite and limit_supported and metrics_pass),
+        "pass": bool(finite and limit_consistent and all_steps_pass and metrics_pass),
     }
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
@@ -219,6 +243,9 @@ def run(args) -> dict:
         reference_qpos=reference_qpos,
         reference_qvel=reference_qvel,
         reference_qacc=reference_qacc,
+        candidate_limit_counts=candidate_limit_counts,
+        reference_limit_counts=reference_limit_counts,
+        kkt_residual=kkt_residual,
         sources=np.asarray(json.dumps(sources)),
     )
     _write(output / "summary.json", result)
@@ -238,6 +265,7 @@ def main() -> None:
     parser.add_argument("--rtol", type=float, default=1e-3)
     parser.add_argument("--qacc-atol", type=float, default=5e-4)
     parser.add_argument("--qacc-rtol", type=float, default=1e-4)
+    parser.add_argument("--mass-backend", choices=("rnea", "crba"), default="rnea")
     args = parser.parse_args()
     if args.steps < 1:
         raise ValueError("steps 必须 >= 1")

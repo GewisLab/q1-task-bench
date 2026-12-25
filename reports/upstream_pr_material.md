@@ -1,15 +1,23 @@
-# 上游 PR / issue 材料（待提交）
+# 上游 PR / issue 材料
 
-> 状态：**已决定不向上游（GitHub）提交**（用户 2026-11-04 决定：只推 AtomGit）。
-> 本文保留作两类用途：
->   1. 补丁内容与数值等价性验证方法的**完整记录**（上游若日后要，直接取用）；
->   2. 若将来改变主意，按文中命令即可执行。
+> 当前状态：`QyroTech/qyro_rl_mjlab` issue #1 与 PR #2 已创建并保持 open。
+> PR #2 head：`e2dc92091671335a1c3cac494dfe6523222878cb`。
+> 四个贡献文件与 `upstream/primebot_rl_mjlab/` 本地 bundle 的 Git blob SHA 完全一致。
+> AtomGit 是唯一发布源；GewisLab GitHub 自有仓库不再镜像。
 >
-> 本机凭据核查（2026-11-04）：`gh` CLI ❌ / `GITHUB_TOKEN` ❌ / SSH 密钥 ❌ /
-> `.git-credentials` ❌。只有 AtomGit token（仅对 GewisLab 组织有效）。
-> 上游 `PrimebotTech/mjlab` 与 `PrimebotTech/primebot_rl_mjlab` 在 GitHub。
+> 本机当前缺少 `gh`、GitHub token 与可用 GitHub 直连，因此外部 PR/Issue 更新需用户提供通道；
+> 本轮只更新可审查材料并提交 AtomGit。
 
-以下四节按「先 issue 后 PR」的礼仪组织，作为存档。
+## 当前 PR #2 范围
+
+- `src/device_plan.py`
+- `src/benchmark_schema.py`
+- `src/parity_metrics.py`
+- `tests/test_generic_contracts.py`
+
+不包含 `scripts/train.py` 修改、Ascend kernel、HCCL、TorchAir、CANN、NPU 物理或端到端训练声明。
+
+以下历史材料保留作档案，不代表当前 PR 范围。
 
 ---
 

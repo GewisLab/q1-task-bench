@@ -3,8 +3,9 @@
 ## 结论
 
 - 固定 Q1 的 NPU 刚体算子已在 **108 个非 reset  native 轨迹状态**上通过严格逐元素对账；Mass 基准已改为 `build_q1_model` 构建的完整 native 模型。
-- 新增独立 `NoContactStepper`：NPU 负责 RNEA、Mass、PD 力与位置积分，CPU 显式执行 FP64 线性求解。单步和 20 步闭环通过。
-- 500 步结果 **不作为精度通过项**：四条 policy 轨迹在第 46 步触发关节限位，而原型尚未实现限位约束；zero/script 轨迹保持有限，但 FP32 动力学误差逐步累积。
+- 新增独立 `NoContactStepper`：NPU 负责 RNEA、Mass、PD 力与位置积分，CPU 显式执行 FP64 线性求解与关节限位 QP。单步和 20 步检查点通过。
+- 关节限位语义已与 MuJoCo 一致：policy 轨迹均在候选与参考的第 46 步触限，无限位行错配，KKT 正常。
+- 500 步严格门禁仍未通过：`qacc` 从第 17 步、`qvel` 从第 79 步开始出现 FP32 累积超差；`qpos` 在 20/100/500 检查点均通过。
 - 默认 `Q1TrackingEnv` 的 `python/cpp` 后端未改动，训练路径不受影响。
 
 ## 非 reset 算子对账
@@ -29,9 +30,10 @@
 1. `rnea_npu(qpos,qvel,0)` 计算 bias。
 2. `mass_matrix_npu` 计算含 armature 的质量阵。
 3. 按 native actuator 参数计算位置伺服力与 passive damping/spring。
-4. 显式 CPU FP64 求解 `M qacc = qfrc - bias`。
-5. 按 ImplicitFast 阻尼语义求解 `(M + dt·D) qacc_implicit = qfrc - bias`，用 `qacc_implicit` 更新速度。
-6. 用新速度更新位置，四元数在 NPU kernel 内归一化。
+4. 显式 CPU FP64 生成限位行与 `aref`，读取 MuJoCo `efc_R` 正则化，独立主动集解 QP。
+5. 显式 CPU FP64 求解 `M qacc = qfrc - bias + qfrc_constraint`。
+6. 按 ImplicitFast 阻尼语义求解 `(M + dt·D) qacc_implicit = qfrc_total`；力矩饱和时移除对应 actuator 阻尼导数。
+7. 用新速度更新位置，四元数在 NPU kernel 内归一化。
 
 当前 `torch_npu.linalg.solve` 不可用，测试中会产生 NaN，因此原型显式使用 CPU solve，并记录 `cpu_solve_count`；没有静默设备回退。
 
@@ -41,21 +43,34 @@
 
 | 控制步 | qpos max abs | qvel max abs | qacc max abs | 结论 |
 |---:|---:|---:|---:|---|
-| 20 | 1.32e-6 | 3.27e-6 | 4.17e-4 | 通过 |
-| 100 | 3.32e-3 | 1.04e-2 | 1.56e-1 | 失败：policy 已触发限位 |
-| 500 | 2.94e-2 | 3.20e-2 | 1.42e-2 | 失败：policy 已触发限位 |
+| 20 | 1.39e-6 | 3.27e-6 | 3.96e-4 | 检查点通过；script 的 qacc 在第 17 步超差 |
+| 100 | 4.16e-5 | 1.14e-4 | 8.79e-4 | 失败：qvel/qacc 超差 |
+| 500 | 9.27e-4 | 1.18e-3 | 9.02e-4 | 失败：qvel/qacc 超差 |
 
-- 四条 policy 轨迹均在候选与参考的第 46 步触发关节限位；原型没有限位约束，不能宣称继续对齐。
-- zero/script 500 步保持有限且未触发限位，但最大误差分别达到 `qpos=5.59e-4/qvel=1.19e-3` 与 `qpos=3.79e-4/qvel=9.73e-5`，说明 FP32 算子误差会累积。
-- 12 轨迹候选耗时约 `228.9 ms/控制步`，参考约 `6.74 ms/控制步`；本阶段只验证正确性，不追求性能。
+- 全程门禁要求所有控制步均无超差，不再只检查 20/100/500 检查点。
+- 四条 policy 轨迹均在候选与参考的第 46 步触发关节限位，激活数量一致。
+- zero/script 未触发限位，但 FP32 Mass/RNEA 误差持续累积；最大 KKT 残差 `5.68e-14`。
+- 12 轨迹候选耗时约 `94.3 ms/控制步`，参考约 `3.94 ms/控制步`；本阶段只验证正确性，不追求性能。
 
 完整指标与原始轨迹：`reports/npu_no_contact_replay_2026-12-25/`。
 
+## CRBA 评估
+
+`mass_matrix_crba_npu` 已实现并通过 108 状态精度与对称性测试，但性能门禁未通过：
+
+| N | RNEA ms | CRBA ms | 结论 |
+|---:|---:|---:|---|
+| 64 | 13.63 | 45.34 | CRBA 更慢 |
+| 256 | 39.24 | 44.69 | CRBA 更慢 |
+| 1024 | 141.35 | 47.11 | CRBA 约快 3× |
+
+CRBA 在 20 步回放中的 `qacc` 误差为 `5.36e-4`，差于 RNEA 的 `3.96e-4`，且 12 轨迹耗时约 `440 ms/控制步`。因此默认仍使用 RNEA，CRBA 仅保留为可选实验后端。详见 `reports/npu_crba_evaluation_2026-12-25/summary.json`。
+
 ## 下一步
 
-1. 在无接触原型中实现关节限位约束，或先用显式限位安全动作过滤扩展 policy 轨迹。
-2. 将 Mass 的 28 次 RNEA 替换为 CRBA，降低混合步开销。
-3. 在限位安全轨迹通过后，再考虑固定 Q1 接触检测与求解；默认训练后端保持不变。
+1. 降低 FP32 Mass/RNEA 的 `qacc` 误差；CRBA 已实现并通过精度测试，但 N=64/256 性能不达标，默认仍用 RNEA。
+2. 评估补偿算术、关键路径 FP64 或更小误差的复合惯量实现。
+3. 在 NPU 全程门禁通过后，再考虑固定 Q1 接触检测与求解；默认训练后端保持不变。
 
 ## 复现
 
