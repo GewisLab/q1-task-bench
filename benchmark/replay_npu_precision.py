@@ -45,8 +45,9 @@ def run_policy_replay(golden: Path, checkpoint: Path, device: str, out: Path, at
     repo = Path(__file__).resolve().parents[1]
     if str(repo) not in sys.path:
         sys.path.insert(0, str(repo))
-    from benchmark.gpu_precision import load_official_policy
     from q1_ascend.training.ppo import ActorCritic, PPOConfig, ppo_loss
+
+    from benchmark.gpu_precision import load_official_policy
 
     if not device.startswith("npu") or not torch.npu.is_available():
         raise RuntimeError("黄金回放必须使用可用 NPU，禁止 CPU fallback")
@@ -106,7 +107,9 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
     import mujoco
     from q1_ascend.envs.q1_model import build_q1_model
     from q1_ascend.physics.dynamics import jacobian_npu, mass_matrix_npu, rnea_npu
+    from q1_ascend.physics.operators import batched_fk_npu
     from q1_ascend.physics.reference import (
+        batched_fk_mujoco,
         jacobian_mujoco,
         mass_matrix_mujoco,
         rnea_mujoco,
@@ -122,6 +125,7 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
         qpos, qvel, qacc = (archive[name][0].astype(np.float32) for name in ("qpos", "qvel", "qacc"))
     qp, qv, qa = (torch.from_numpy(value)[None].to(device) for value in (qpos, qvel, qacc))
     mass = mass_matrix_npu(qp, topology).cpu().numpy()[0]
+    fk = batched_fk_npu(qp, topology).cpu().numpy()[0]
     jacp, jacr = jacobian_npu(qp, topology)
     rnea = rnea_npu(qp, qv, qa, topology).cpu().numpy()[0]
     ref_jacp, ref_jacr = jacobian_mujoco(model, body_ids, qpos[None])
@@ -132,6 +136,7 @@ def run_operator_replay(golden: Path, official: Path, device: str, out: Path, at
         "operators": {},
     }
     for name, actual, reference in (
+        ("fk", fk, batched_fk_mujoco(model, body_ids, qpos[None])[0]),
         ("mass_matrix", mass, mass_matrix_mujoco(model, qpos[None])[0]),
         ("jacobian_linear", jacp.cpu().numpy()[0], ref_jacp[0]),
         ("jacobian_angular", jacr.cpu().numpy()[0], ref_jacr[0]),
@@ -170,7 +175,9 @@ def run_operator_trajectory_replay(
     import mujoco
     from q1_ascend.envs.q1_model import build_q1_model
     from q1_ascend.physics.dynamics import jacobian_npu, mass_matrix_npu, rnea_npu
+    from q1_ascend.physics.operators import batched_fk_npu
     from q1_ascend.physics.reference import (
+        batched_fk_mujoco,
         jacobian_mujoco,
         mass_matrix_mujoco,
         rnea_mujoco,
@@ -203,16 +210,19 @@ def run_operator_trajectory_replay(
     qpos, qvel, qacc = (np.stack([state[index] for state in states]) for index in range(3))
     qp, qv, qa = (torch.from_numpy(value).to(device) for value in (qpos, qvel, qacc))
     mass = mass_matrix_npu(qp, topology).cpu().numpy()
+    fk = batched_fk_npu(qp, topology).cpu().numpy()
     jacp, jacr = jacobian_npu(qp, topology)
     rnea = rnea_npu(qp, qv, qa, topology).cpu().numpy()
     ref_jacp, ref_jacr = jacobian_mujoco(model, body_ids, qpos)
     actual = {
+        "fk": fk,
         "mass_matrix": mass,
         "jacobian_linear": jacp.cpu().numpy(),
         "jacobian_angular": jacr.cpu().numpy(),
         "rnea": rnea,
     }
     expected = {
+        "fk": batched_fk_mujoco(model, body_ids, qpos),
         "mass_matrix": mass_matrix_mujoco(model, qpos),
         "jacobian_linear": ref_jacp,
         "jacobian_angular": ref_jacr,

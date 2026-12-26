@@ -1,0 +1,73 @@
+{
+  "schema": "q1-npu-loop-state-v1",
+  "phase": "EVIDENCE_AND_VERDICT",
+  "status": "BLOCKED",
+  "current_step": "4.2",
+  "done_definition": "固定 Q1 全链路 NPU 适配：以启元官方模型、配置、checkpoint 和指标为唯一基准，完成 20/100/500 步同输入闭环对账；禁止静默 CPU fallback、隐式热循环 host sync、放宽阈值或跳过异常样本。",
+  "baseline": {
+    "repository": "GewisLab/q1-task-bench",
+    "atomgit_commit": "bcc28a554b2ac2bbff260430683d7e0bec893bc0",
+    "working_tree": "dirty; NPU loop implementation and evidence changes in progress",
+    "gpu_golden": {
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "mujoco": "3.7.0",
+      "mujoco_warp": "3.7.0.1",
+      "warp": "1.12.1",
+      "checkpoint_sha256": "d8fed6cc44468349ec3b6fdc70fb65f2c379361fd8882693bc94e448b0db02de",
+      "checkpoint": "/workspace/q1/repos/primebot_rl_mjlab/logs/rsl_rl/q1_tracking/2026-10-10_17-46-17/model_30000.pt",
+      "official_commit": "c03c9c76358d2a75c425200f4cef80fd4f02e8a6",
+      "golden_root": "reports/gpu_precision_replay_2026-12-24"
+    },
+    "npu": {
+      "device": "Ascend910_9382",
+      "family": "910B",
+      "cann": "9.2.0",
+      "driver": "26.1.1",
+      "torch": "2.14.0+cpu",
+      "torch_npu": "2.14.0",
+      "triton": "3.6.0",
+      "python": "3.12.15"
+    }
+  },
+  "audit": {
+    "policy_actor_critic_action": "PASS on golden tensors",
+    "ppo_gradients_parameters": "NOT_VERIFIED; golden initial state missing and final parameter check is circular",
+    "ppo_loss": "NOT_VERIFIED",
+    "onnx_cpu_provider": "PASS",
+    "onnx_npu_provider": "NOT_TESTED",
+    "reset_rigid_body_operators": "PASS",
+    "reset_obs_components": "PASS",
+    "reset_reward_done_api": "NOT_APPLICABLE",
+    "nonreset_rnea_mass_jacobian": "PASS on 108 states",
+    "nonreset_fk_108_states": "PASS on 108 states",
+    "official_mjlab_adapter_dynamic_20": "PASS",
+    "official_adapter_rollout_20_100_500": "PASS; 12 trajectories, zero difference",
+    "npu_policy_official_rollout_500": "PASS; action max 3.81e-6, MDP zero difference",
+    "npu_full_contact_physics": "NOT_IMPLEMENTED",
+    "native_vs_official_dynamic_9": "FAIL; reference-only CPU physics difference",
+    "fp64_no_contact_oracle": "PASS 20/100/500 all-step gates",
+    "npu_no_contact": "single-step PASS; 500-step strict gate FAIL",
+    "official_contact_physics": "NOT_IMPLEMENTED",
+    "hotloop_host_sync": "EXPLICIT_OFFICIAL_BOUNDARY_ALLOWED; unified measurement missing",
+    "explicit_cpu_fallback": "PRESENT",
+    "official_realtime_sla": "NOT_DEFINED"
+  },
+  "history": [
+    {"step": "1.1", "status": "COMPLETED", "summary": "Locked AtomGit/GPU/NPU baselines and audited existing coverage."},
+    {"step": "1.2", "status": "COMPLETED", "summary": "Wrote S01-S09 and E01-E12 scenarios with official-backed criteria."},
+    {"step": "1.3", "status": "COMPLETED", "summary": "Wrote machine-readable contract from official features; disabled undefined realtime SLA."},
+    {"step": "2.1", "status": "ROLLBACK", "summary": "Adversarial gate 1 rejected coverage overclaims; correcting audit scope."},
+    {"step": "2.1", "status": "COMPLETED", "summary": "Coverage audit corrected; independent adversarial recheck PASS."},
+    {"step": "3.1", "status": "COMPLETED", "summary": "Added FK to reset and 108-state non-reset operator replay."},
+    {"step": "3.2", "status": "COMPLETED", "summary": "Added official mjlab adapter parity backend; dynamic 20 steps PASS."},
+    {"step": "3.3", "status": "COMPLETED", "summary": "Added MjlabVecEnv tensor API and explicit boundary metrics."},
+    {"step": "3.4", "status": "COMPLETED", "summary": "Official adapter 12x500 rollout PASS with zero MDP/state difference."},
+    {"step": "3.5", "status": "COMPLETED", "summary": "NPU policy official 500-step closed loop PASS; action max 3.81e-6."},
+    {"step": "4.1", "status": "BLOCKED", "summary": "Red team found PPO/ONNX/S08/L4 and GPU-golden action gaps; explicit NPU fallback bug."},
+    {"step": "4.1", "status": "COMPLETED", "summary": "Fixed explicit NPU/CUDA request failure to raise instead of silently falling back to CPU."}
+  ],
+  "rollback_reason": null,
+  "blocked_reason": "Red team verdict BLOCKED: PPO independent golden initial state/loss missing; ONNX NPU provider untested; S08/L4 throughput and profiling incomplete; NPU policy vs GPU-golden action diagnostic fails; full NPU contact physics not implemented."
+}

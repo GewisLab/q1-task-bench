@@ -9,9 +9,9 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import Any
 
 import numpy as np
+import torch
 
 
 class MjlabVecEnv:
@@ -26,6 +26,7 @@ class MjlabVecEnv:
         act_delay_max: int = 10,
         official_stack: str | None = None,
         task_id: str = "Q1-Tracking-No-State-Estimation",
+        disable_events: bool = False,
     ):
         if not isinstance(num_envs, int) or num_envs < 1:
             raise ValueError("num_envs 必须为正整数")
@@ -57,6 +58,8 @@ class MjlabVecEnv:
         cfg.commands["motion"].motion_file = str(motion_file)
         cfg.sim.nconmax = max(512, cfg.sim.nconmax)
         cfg.sim.njmax = max(1000, cfg.sim.njmax)
+        if disable_events:
+            cfg.events = {}
 
         motion_cmd = cfg.commands["motion"]
         if start_mode == "start":
@@ -86,36 +89,53 @@ class MjlabVecEnv:
         self.device = device
         self.num_envs = num_envs
         self.num_actions = 22
+        self.boundary_metrics = {"host_transfers": 0, "host_bytes": 0, "syncs": 0}
         self._raw = ManagerBasedRlEnv(cfg=cfg, device=device, render_mode=None)
         self._raw.seed(seed)
         self.env = RslRlVecEnvWrapper(self._raw, clip_actions=None)
 
-    def reset(self) -> np.ndarray:
-        obs, _ = self.env.reset()
-        return obs["actor"].detach().cpu().numpy().astype(np.float32, copy=False)
+    def _to_numpy(self, value):
+        import torch
 
-    def step(self, actions: np.ndarray):
+        tensor = torch.as_tensor(value)
+        self.boundary_metrics["host_transfers"] += 1
+        self.boundary_metrics["host_bytes"] += tensor.numel() * tensor.element_size()
+        self.boundary_metrics["syncs"] += 1
+        return tensor.detach().cpu().numpy()
+
+    def reset_tensor(self):
+        obs, _ = self.env.reset()
+        return obs["actor"]
+
+    def reset(self) -> np.ndarray:
+        return self._to_numpy(self.reset_tensor()).astype(np.float32, copy=False)
+
+    def step_tensor(self, actions: np.ndarray | torch.Tensor):
         import torch
 
         action_tensor = torch.as_tensor(actions, dtype=torch.float32, device=self.device)
         obs, rewards, dones, extras = self.env.step(action_tensor)
         reward_manager = self._raw.reward_manager
-        terms = {
-            name: float(reward_manager._step_reward[:, index].mean().cpu())
-            for index, name in enumerate(reward_manager._term_names)
-        }
+        terms = {}
+        for index, name in enumerate(reward_manager._term_names):
+            weight = float(reward_manager._term_cfgs[index].weight)
+            value = reward_manager._step_reward[:, index].mean()
+            terms[name] = value / weight if weight else value
         time_outs = extras.get("time_outs")
         if time_outs is None:
             time_outs = torch.zeros_like(dones, dtype=torch.bool)
-        info: dict[str, Any] = {
-            "terms": terms,
-            "time_outs": time_outs.detach().cpu().numpy().astype(bool),
-        }
+        return obs["actor"], rewards, dones, {"terms": terms, "time_outs": time_outs}
+
+    def step(self, actions: np.ndarray):
+        obs, rewards, dones, info = self.step_tensor(actions)
         return (
-            obs["actor"].detach().cpu().numpy().astype(np.float32, copy=False),
-            rewards.detach().cpu().numpy().astype(np.float64, copy=False),
-            dones.detach().cpu().numpy().astype(bool),
-            info,
+            self._to_numpy(obs).astype(np.float32, copy=False),
+            self._to_numpy(rewards).astype(np.float64, copy=False),
+            self._to_numpy(dones).astype(bool),
+            {
+                "terms": {name: float(self._to_numpy(value)) for name, value in info["terms"].items()},
+                "time_outs": self._to_numpy(info["time_outs"]).astype(bool),
+            },
         )
 
     def quality_metrics(self, ids: np.ndarray | None = None) -> dict[str, np.ndarray]:

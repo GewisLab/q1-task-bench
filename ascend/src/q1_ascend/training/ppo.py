@@ -28,15 +28,14 @@ except ImportError:  # pragma: no cover
 
 
 def _pick_device(preferred: str | None = None) -> str:
-    """解析策略设备（委托给统一设备抽象层 q1_ascend.devices）。
-
-    优先级：preferred 参数 > PRIMEBOT_DEVICE > CUDA_VISIBLE_DEVICES
-    > ASCEND_RT_VISIBLE_DEVICES > cpu。不可用时回退 cpu。
-    """
+    """解析策略设备；显式请求不可用时失败，禁止静默回退 CPU。"""
     from ..devices import resolve_device_plan
 
     plan = resolve_device_plan(explicit=preferred)
+    explicit_request = preferred is not None or bool(os.environ.get("PRIMEBOT_DEVICE"))
     if not _HAS_TORCH:
+        if explicit_request:
+            raise RuntimeError("显式请求加速设备，但 PyTorch 不可用")
         return "cpu"
     if plan.policy_device.startswith("npu"):
         try:
@@ -45,9 +44,16 @@ def _pick_device(preferred: str | None = None) -> str:
             if torch.npu.is_available():
                 return plan.policy_device
         except (ImportError, RuntimeError) as exc:
+            if explicit_request:
+                raise RuntimeError(f"显式请求 {plan.policy_device} 但不可用: {exc}") from exc
             print(f"[WARN] {plan.policy_device} 不可用（{exc}），回退 cpu")
             return "cpu"
+        if explicit_request:
+            raise RuntimeError(f"显式请求 {plan.policy_device} 但不可用")
+        return "cpu"
     if plan.policy_device.startswith("cuda") and not torch.cuda.is_available():
+        if explicit_request:
+            raise RuntimeError(f"显式请求 {plan.policy_device} 但不可用")
         print(f"[WARN] {plan.policy_device} 不可用（无 NVIDIA GPU），回退 cpu")
         return "cpu"
     return plan.policy_device

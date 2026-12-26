@@ -101,19 +101,37 @@ def run_parity(
     state_atol: float = 1e-5,
     term_atol: float = 1e-5,
     rel_tol: float = 0.01,
+    backend: str = "mjlab",
 ) -> dict:
     from q1_ascend.envs.tracking_env import Q1TrackingEnv
 
     official = build_mjlab_env(1, motion_file)
-    native = Q1TrackingEnv(
-        nenv=1,
-        joint_noise=0.0,
-        start_mode="start",
-        obs_noise=False,
-        act_delay_max=0,
-        motion_file=motion_file,
-        auto_reset=False,
-    )
+    official.seed(0)
+    if backend == "mjlab":
+        from q1_ascend.envs.mjlab_env import MjlabVecEnv
+
+        native = MjlabVecEnv(
+            num_envs=1,
+            device="cpu",
+            motion_file=motion_file,
+            seed=0,
+            start_mode="start",
+            obs_noise=False,
+            act_delay_max=0,
+            disable_events=True,
+        )
+    elif backend == "native":
+        native = Q1TrackingEnv(
+            nenv=1,
+            joint_noise=0.0,
+            start_mode="start",
+            obs_noise=False,
+            act_delay_max=0,
+            motion_file=motion_file,
+            auto_reset=False,
+        )
+    else:
+        raise ValueError("backend 必须为 mjlab 或 native")
     records = []
     items: dict[str, dict] = {}
 
@@ -139,11 +157,18 @@ def run_parity(
 
     try:
         official_obs = _actor_obs(official.reset()[0])[0]
-        native_obs = native._obs()[0]
+        if backend == "mjlab":
+            native_obs = native.reset()[0]
+            native_qpos = native._raw.sim.data.qpos.detach().cpu().numpy().reshape(-1)
+            native_qvel = native._raw.sim.data.qvel.detach().cpu().numpy().reshape(-1)
+        else:
+            native_obs = native._obs()[0]
+            native_qpos = native.datas[0].qpos
+            native_qvel = native.datas[0].qvel
         official_qpos = official.sim.data.qpos.detach().cpu().numpy().reshape(-1)
         official_qvel = official.sim.data.qvel.detach().cpu().numpy().reshape(-1)
-        update_item("reset.qpos", official_qpos, native.datas[0].qpos, state_atol, "state")
-        update_item("reset.qvel", official_qvel, native.datas[0].qvel, state_atol, "state")
+        update_item("reset.qpos", official_qpos, native_qpos, state_atol, "state")
+        update_item("reset.qvel", official_qvel, native_qvel, state_atol, "state")
         for name, (start, end) in OBS_BLOCKS.items():
             update_item(f"reset.obs.{name}", official_obs[start:end], native_obs[start:end], obs_atol, "obs")
         records.append({"step": -1, "phase": "reset"})
@@ -158,16 +183,25 @@ def run_parity(
 
             official_qpos = official.sim.data.qpos.detach().cpu().numpy().reshape(-1)
             official_qvel = official.sim.data.qvel.detach().cpu().numpy().reshape(-1)
-            update_item("step.qpos", official_qpos, native.datas[0].qpos, state_atol, "state")
-            update_item("step.qvel", official_qvel, native.datas[0].qvel, state_atol, "state")
+            if backend == "mjlab":
+                native_qpos = native._raw.sim.data.qpos.detach().cpu().numpy().reshape(-1)
+                native_qvel = native._raw.sim.data.qvel.detach().cpu().numpy().reshape(-1)
+            else:
+                native_qpos = native.datas[0].qpos
+                native_qvel = native.datas[0].qvel
+            update_item("step.qpos", official_qpos, native_qpos, state_atol, "state")
+            update_item("step.qvel", official_qvel, native_qvel, state_atol, "state")
 
             official_reward = float(out_o[1][0])
             native_reward = float(out_n[1][0])
             update_item("step.reward.total", official_reward, native_reward, reward_atol, "reward")
             official_terms = _official_terms(official)
             for name, value in official_terms.items():
-                native_name = REWARD_NAME_MAP[name]
-                update_item(f"step.reward.{native_name}", value[0], float(out_n[3]["terms"][native_name][0]), term_atol, "reward_term")
+                native_name = name if backend == "mjlab" else REWARD_NAME_MAP[name]
+                native_value = out_n[3]["terms"][native_name]
+                if backend != "mjlab":
+                    native_value = native_value[0]
+                update_item(f"step.reward.{native_name}", value[0], float(native_value), term_atol, "reward_term")
 
             official_done = bool(out_o[2][0]) or bool(out_o[3][0])
             native_done = bool(out_n[2][0])
@@ -194,6 +228,8 @@ def run_parity(
     failed = [name for name, item in items.items() if not item["passed"]]
     return {
         "motion_file": str(motion_file),
+        "backend": backend,
+        "npu_physics_claim": False,
         "steps": len(records) - 1,
         "passed": not failed,
         "failed_items": failed,
@@ -218,6 +254,7 @@ def main() -> None:
     parser.add_argument("--state-atol", type=float, default=1e-5)
     parser.add_argument("--term-atol", type=float, default=1e-5)
     parser.add_argument("--rel-tol", type=float, default=0.01)
+    parser.add_argument("--backend", choices=("mjlab", "native"), default="mjlab")
     parser.add_argument("--output", default=None)
     parser.add_argument("--no-fail", action="store_true", help="只报告不返回非零退出码")
     args = parser.parse_args()
@@ -231,6 +268,7 @@ def main() -> None:
         args.state_atol,
         args.term_atol,
         args.rel_tol,
+        backend=args.backend,
     )
     text = json.dumps(result, indent=2, ensure_ascii=False)
     print(text)

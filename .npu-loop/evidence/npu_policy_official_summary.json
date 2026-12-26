@@ -1,0 +1,94 @@
+{
+  "schema": "q1-npu-policy-official-replay-v1",
+  "scope": "NPU policy closed loop on official mjlab CPU physics; not NPU physics",
+  "steps": 500,
+  "seed": 42,
+  "action_npu_vs_cpu": {
+    "name": "action_npu_vs_cpu",
+    "max_abs": 3.814697265625e-06,
+    "rmse": 5.112315975226322e-07,
+    "failed_elements": 0,
+    "first_failed_step": null,
+    "atol": 1e-05,
+    "rtol": 0.01,
+    "pass": true
+  },
+  "action_npu_vs_gpu_golden_diagnostic": {
+    "name": "action_npu_vs_gpu_golden_diagnostic",
+    "max_abs": 0.03645753860473633,
+    "rmse": 0.003550244787446858,
+    "failed_elements": 2700,
+    "first_failed_step": 3,
+    "atol": 1e-05,
+    "rtol": 0.01,
+    "pass": false
+  },
+  "fields": {
+    "qpos": {
+      "name": "qpos",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    },
+    "qvel": {
+      "name": "qvel",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    },
+    "obs": {
+      "name": "obs",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    },
+    "reward": {
+      "name": "reward",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    },
+    "done": {
+      "name": "done",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    },
+    "time_outs": {
+      "name": "time_outs",
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "failed_elements": 0,
+      "first_failed_step": null,
+      "atol": 1e-05,
+      "rtol": 0.01,
+      "pass": true
+    }
+  },
+  "adapter_boundary_metrics": {
+    "host_transfers": 6501,
+    "host_bytes": 262976,
+    "syncs": 6501
+  },
+  "pass": true
+}

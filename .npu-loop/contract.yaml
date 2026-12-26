@@ -1,0 +1,142 @@
+schema: q1-npu-loop-contract-v1
+target:
+  mode: end_to_end
+  npu_arch: Ascend 910B / Ascend910_9382
+  runtime_stack:
+    cann: 9.2.0
+    driver: 26.1.1
+    torch: 2.14.0+cpu
+    torch_npu: 2.14.0
+    triton_ascend: 3.6.0
+    python: 3.12.15
+  baseline_ref:
+    official_repository: QyroTech/qyro_rl_mjlab
+    official_commit: c03c9c76358d2a75c425200f4cef80fd4f02e8a6
+    gpu: NVIDIA GeForce RTX 4080 SUPER
+    gpu_torch: 2.8.0+cu128
+    cuda_toolkit: 12.8
+    mujoco: 3.7.0
+    mujoco_warp: 3.7.0.1
+    warp: 1.12.1
+    checkpoint_sha256: d8fed6cc44468349ec3b6fdc70fb65f2c379361fd8882693bc94e448b0db02de
+    golden_root: reports/gpu_precision_replay_2026-12-24
+  official_control:
+    physics_dt_s: 0.002
+    decimation: 10
+    control_hz: 50
+    integrator: IMPLICITFAST
+    solver: NEWTON
+    cone: PYRAMIDAL
+    ccd_iterations: 500
+
+precision_contract:
+  dtype: FP32
+  baseline_dtype: FP32
+  allow_tf32: true
+  golden_elementwise:
+    atol: 1.0e-5
+    rtol: 1.0e-2
+    failed_elements_max: 0
+    scope:
+      - policy
+      - ppo
+      - onnx
+      - reset_operators
+      - nonreset_fk_rnea_mass_jacobian
+  fp64_oracle:
+    qpos_atol: 1.0e-10
+    qvel_atol: 1.0e-8
+    qacc_atol: 1.0e-8
+    all_steps_must_pass: true
+  npu_no_contact:
+    qpos_atol: 1.0e-5
+    qpos_rtol: 1.0e-3
+    qvel_atol: 1.0e-5
+    qvel_rtol: 1.0e-3
+    qacc_atol: 5.0e-4
+    qacc_rtol: 1.0e-4
+    all_steps_must_pass: true
+    limit_rows_must_match: true
+    kkt_max: 1.0e-8
+  official_metric_definitions:
+    - success_rate
+    - MPKPE
+    - R-MPKPE
+    - joint_vel_error
+    - ee_pos_error
+    - ee_ori_error
+  not_defined_by_official:
+    layer_cosine_min: false
+    output_max_abs_err: false
+    action_kl_div_max: false
+    p99_latency_ms: false
+    p999_latency_ms: false
+    max_jitter_ms: false
+    peak_memory_mb: false
+  notes:
+    - 官方未定义网络 cosine/KL 阈值，因此不编造数值；采用已有 GPU 黄金逐元素门禁。
+    - 官方闭环指标是 success_rate/MPKPE/R-MPKPE，不使用自定义 RMSE 冒充官方指标。
+
+realtime_and_resource_contract:
+  enabled: false
+  reason: 启元官方未定义 p99/p999/jitter/4ms/6ms/4096MB SLA；本轮只复现官方吞吐口径，不编造实时门槛。
+  official_throughput_reference:
+    script: mjlab/scripts/benchmarks/measure_throughput.py
+    num_envs: 4096
+    warmup_steps: 50
+    measured_steps: 200
+    metrics:
+      - env_steps_per_sec
+      - physics_steps_per_sec
+      - overhead
+
+execution_purity_contract:
+  allowed_cpu_fallback_ops: 0
+  allow_explicit_official_policy_cpu_sim_boundary: true
+  forbid_hidden_cpu_solve: true
+  forbid_unmeasured_host_sync: true
+  require_explicit_device_boundary: true
+  require_model_and_option_fingerprint: true
+  current_violations:
+    - no_contact.py 热路径显式 .cpu().numpy() 与 CPU solve，且未作为官方 policy/sim 边界计量
+    - tracking_env.py/vec_env.py/ppo.py 的 policy↔CPU sim 显式边界允许，但缺少统一同步/拷贝计量
+    - 部分 runtime 路径存在显式 CPU fallback
+
+closed_loop_contract:
+  sim_env: MuJoCo headless native official model
+  rollout_steps:
+    - 20
+    - 100
+    - 500
+  reference: reports/gpu_precision_replay_2026-12-24/dynamics
+  compare_fields:
+    - qpos
+    - qvel
+    - qacc
+    - obs
+    - reward
+    - done
+    - time_outs
+  elementwise_atol: 1.0e-5
+  elementwise_rtol: 1.0e-2
+  failed_elements_max: 0
+  official_metrics_to_report:
+    - success_rate
+    - MPKPE
+    - R-MPKPE
+  survival_rate_min: null
+  tracking_rmse_ratio_max: null
+  notes:
+    - 用户确认本轮先用 20/100/500 步门禁；1000 步暂不放行。
+    - 官方未定义 survival/RMSE 阈值，因此不编造；以黄金逐元素一致为门禁。
+
+evidence_contract:
+  required_artifacts:
+    - command.txt
+    - stdout_stderr.log
+    - precision_summary.json
+    - trajectory.npz
+    - profiling.csv
+    - model_fingerprint.json
+  require_reproducible_commands: true
+  require_raw_artifact_paths: true

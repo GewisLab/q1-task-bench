@@ -1,0 +1,24 @@
+{
+  "official_adapter_rollout": {
+    "path": "reports/official_adapter_replay_2026-12-26/summary.json",
+    "trajectories": 12,
+    "steps": 500,
+    "pass": true,
+    "max_abs": 0.0
+  },
+  "npu_policy_official_rollout": {
+    "path": "reports/npu_policy_official_replay_2026-12-26/summary.json",
+    "steps": 500,
+    "pass": true,
+    "action_npu_vs_cpu_max_abs": 3.814697265625e-06,
+    "state_obs_reward_done_max_abs": 0.0
+  },
+  "fp64_oracle_rollout": {
+    "path": "reports/fp64_oracle_alignment_2026-12-25/summary.json",
+    "steps": 500,
+    "pass": true,
+    "qpos_max_abs": 3.410605131648481e-13,
+    "qvel_max_abs": 7.166489623955385e-14,
+    "qacc_max_abs": 1.6342482922482304e-12
+  }
+}

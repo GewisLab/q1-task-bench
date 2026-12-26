@@ -1,0 +1,48 @@
+{
+  "repository_commit": "bcc28a554b2ac2bbff260430683d7e0bec893bc0",
+  "golden_checkpoint_sha256": "d8fed6cc44468349ec3b6fdc70fb65f2c379361fd8882693bc94e448b0db02de",
+  "coverage": {
+    "policy_actor_critic_action": "PASS",
+    "ppo_gradients_parameters": "NOT_VERIFIED",
+    "ppo_evidence_issue": "Initial state reconstructed from golden final parameters and gradients; final parameter comparison is circular.",
+    "ppo_loss": "NOT_VERIFIED",
+    "onnx_cpu_provider": "PASS",
+    "onnx_npu_provider": "NOT_TESTED",
+    "obs_reward_random_3_step_self_parity": "NOT_VERIFIED",
+    "obs_reward_golden_reset": "NOT_VERIFIED",
+    "official_adapter_dynamic_20": "PASS",
+    "official_adapter_rollout_20_100_500": "PASS",
+    "npu_policy_official_rollout_500": "PASS",
+    "official_boundary_tensor_api": "PASS",
+    "official_boundary_numpy_measurement": "PASS",
+    "native_vs_official_dynamic_9": "FAIL",
+    "ppo_update_random_init_self_parity": "PASS",
+    "reset_rigid_body_operators": "PASS",
+    "reset_obs_components": "PASS",
+    "reset_reward_done_api": "NOT_APPLICABLE",
+    "nonreset_rnea_mass_jacobian_108_states": "PASS",
+    "nonreset_fk_108_states": "PASS",
+    "fp64_no_contact_20_100_500": "PASS",
+    "npu_no_contact_single_step": "PASS",
+    "npu_no_contact_500": "FAIL",
+    "official_contact_physics": "NOT_IMPLEMENTED",
+    "official_full_closed_loop": "NOT_IMPLEMENTED"
+  },
+  "purity_violations": [
+    "ascend/src/q1_ascend/physics/no_contact.py:209-237 hidden CPU solve and unmeasured H2D/D2H in NPU physics adapter",
+    "ascend/src/q1_ascend/training/ppo.py:516-633 host sync lacks unified boundary measurement"
+  ],
+  "official_boundary_sync": [
+    "ascend/src/q1_ascend/envs/tracking_env.py:824 policy↔CPU sim boundary",
+    "ascend/src/q1_ascend/envs/vec_env.py:377 policy↔CPU sim boundary"
+  ],
+  "official_features_missing": [
+    "contact",
+    "self_collision",
+    "friction",
+    "CCD",
+    "warmstart",
+    "full reset/done/delay closed loop"
+  ],
+  "official_realtime_sla": "NOT_DEFINED"
+}

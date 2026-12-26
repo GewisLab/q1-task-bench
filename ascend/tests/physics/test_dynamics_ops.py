@@ -16,7 +16,9 @@ from q1_ascend.physics.dynamics import (
     mass_matrix_npu,
     rnea_npu,
 )
+from q1_ascend.physics.operators import batched_fk_npu
 from q1_ascend.physics.reference import (
+    batched_fk_mujoco,
     jacobian_mujoco,
     mass_matrix_mujoco,
     rnea_mujoco,
@@ -165,10 +167,14 @@ def test_operators_match_nonreset_golden_trajectories(reference):
     qpos, qvel, qacc = (np.stack([state[index] for state in states]) for index in range(3))
     qp, qv, qa = (torch.from_numpy(value).float().to("npu:0") for value in (qpos, qvel, qacc))
     mass = mass_matrix_npu(qp, topology).cpu().numpy()
+    fk = batched_fk_npu(qp, topology).cpu().numpy()
     jacp, jacr = jacobian_npu(qp, topology)
     rnea = rnea_npu(qp, qv, qa, topology).cpu().numpy()
     ref_jacp, ref_jacr = jacobian_mujoco(env.model, tuple(env.all_body_ids), qpos)
     np.testing.assert_allclose(mass, mass_matrix_mujoco(env.model, qpos), atol=1e-5, rtol=1e-2)
+    np.testing.assert_allclose(
+        fk, batched_fk_mujoco(env.model, tuple(env.all_body_ids), qpos), atol=1e-5, rtol=1e-2
+    )
     np.testing.assert_allclose(jacp.cpu().numpy(), ref_jacp, atol=1e-5, rtol=1e-2)
     np.testing.assert_allclose(jacr.cpu().numpy(), ref_jacr, atol=1e-5, rtol=1e-2)
     np.testing.assert_allclose(rnea, rnea_mujoco(env.model, qpos, qvel, qacc), atol=1e-5, rtol=1e-2)

@@ -1,0 +1,337 @@
+{
+  "schema": "q1-official-adapter-replay-v1",
+  "scope": "official mjlab physics on both sides; validates adapter/action/obs/reward/done parity, not NPU physics",
+  "steps": 500,
+  "trajectories": 12,
+  "sources": [
+    {
+      "seed": 0,
+      "mode": "zero",
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "script",
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 0,
+      "mode": "policy",
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "zero",
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "script",
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 42,
+      "mode": "policy",
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "zero",
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "script",
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 123,
+      "mode": "policy",
+      "source": "policy_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "zero",
+      "source": "zero_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "script",
+      "source": "script_native_mujoco_500.npz"
+    },
+    {
+      "seed": 2026,
+      "mode": "policy",
+      "source": "policy_native_mujoco_500.npz"
+    }
+  ],
+  "timing": {
+    "official_seconds": 97.55728495819494,
+    "adapter_seconds": 97.65775806014426,
+    "adapter_boundary_metrics": {
+      "host_transfers": 6501,
+      "host_bytes": 2957712,
+      "syncs": 6501
+    }
+  },
+  "failures": {
+    "qpos": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    },
+    "qvel": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    },
+    "obs": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    },
+    "reward": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    },
+    "done": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    },
+    "time_outs": {
+      "failed_elements": 0,
+      "first_failed_step": null
+    }
+  },
+  "checkpoints": {
+    "20": {
+      "qpos": {
+        "name": "qpos",
+        "shape": [
+          12,
+          29
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "qvel": {
+        "name": "qvel",
+        "shape": [
+          12,
+          28
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "obs": {
+        "name": "obs",
+        "shape": [
+          12,
+          119
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "reward": {
+        "name": "reward",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "done": {
+        "name": "done",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "time_outs": {
+        "name": "time_outs",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      }
+    },
+    "100": {
+      "qpos": {
+        "name": "qpos",
+        "shape": [
+          12,
+          29
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "qvel": {
+        "name": "qvel",
+        "shape": [
+          12,
+          28
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "obs": {
+        "name": "obs",
+        "shape": [
+          12,
+          119
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "reward": {
+        "name": "reward",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "done": {
+        "name": "done",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "time_outs": {
+        "name": "time_outs",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      }
+    },
+    "500": {
+      "qpos": {
+        "name": "qpos",
+        "shape": [
+          12,
+          29
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "qvel": {
+        "name": "qvel",
+        "shape": [
+          12,
+          28
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "obs": {
+        "name": "obs",
+        "shape": [
+          12,
+          119
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "reward": {
+        "name": "reward",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "done": {
+        "name": "done",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      },
+      "time_outs": {
+        "name": "time_outs",
+        "shape": [
+          12
+        ],
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "failed_elements": 0,
+        "atol": 1e-05,
+        "rtol": 0.01,
+        "pass": true
+      }
+    }
+  },
+  "pass": true
+}

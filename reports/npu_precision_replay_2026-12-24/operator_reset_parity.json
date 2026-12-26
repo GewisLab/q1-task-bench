@@ -34,6 +34,16 @@
     ]
   },
   "operators": {
+    "fk": {
+      "shape": [
+        26,
+        7
+      ],
+      "max_abs": 1.3563960299389777e-07,
+      "max_scaled_error": 0.001573546978961368,
+      "failed_elements": 0,
+      "pass": true
+    },
     "mass_matrix": {
       "shape": [
         28,

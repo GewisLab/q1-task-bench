@@ -1,0 +1,35 @@
+{
+  "qpos": {
+    "failed_elements": 40,
+    "first_failed_control_step": 428,
+    "atol": 1e-05,
+    "rtol": 0.001,
+    "pass": false
+  },
+  "qvel": {
+    "failed_elements": 3046,
+    "first_failed_control_step": 79,
+    "atol": 1e-05,
+    "rtol": 0.001,
+    "pass": false
+  },
+  "qacc": {
+    "failed_elements": 1918,
+    "first_failed_control_step": 17,
+    "atol": 0.0005,
+    "rtol": 0.0001,
+    "pass": false
+  },
+  "limit_count_mismatch": 0,
+  "limit_row_set": {
+    "status": "NOT_VERIFIABLE",
+    "pass": false,
+    "reason": "trajectory artifact stores limit counts but not per-step joint/side row identifiers"
+  },
+  "kkt": {
+    "max": 5.684341886080802e-14,
+    "limit": 1e-08,
+    "pass": true
+  },
+  "pass": false
+}

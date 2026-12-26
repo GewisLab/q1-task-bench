@@ -1,0 +1,3 @@
+artifact,status,reason
+baseline_npu_profiling,NOT_COLLECTED,Phase 1 coverage audit only; no profiling claim is made.
+official_throughput_s08,NOT_RUN,Official measure_throughput.py requires 4096 env and a dedicated benchmark run.

@@ -1,0 +1,62 @@
+# Repository and runtime baseline
+git -c safe.directory=/workspace/q1/repos/q1-task-bench -C /workspace/q1/repos/q1-task-bench status --short --branch
+git -c safe.directory=/workspace/q1/repos/q1-task-bench -C /workspace/q1/repos/q1-task-bench log -5 --oneline
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src /workspace/q1/venv/bin/python - <<'PY'
+import platform, torch, torch_npu, yaml
+from pathlib import Path
+print('python', platform.python_version())
+print('torch', torch.__version__)
+print('torch_npu', torch_npu.__version__)
+print('npu', torch.npu.get_device_name(0))
+contract = yaml.safe_load(Path('.npu-loop/contract.yaml').read_text())
+print('contract_mode', contract['target']['mode'])
+print('rollout_steps', contract['closed_loop_contract']['rollout_steps'])
+PY
+
+# Reproduce the failed NPU trajectory (exit code 1 is the expected gate result)
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python benchmark/replay_no_contact.py --output .npu-loop/evidence/replay_no_contact
+cp .npu-loop/evidence/replay_no_contact/trajectories.npz .npu-loop/evidence/trajectory.npz
+
+# Regenerate precision summary, model fingerprint and trajectory gate from raw reports
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python .npu-loop/evidence/generate_evidence.py
+
+# Official mjlab adapter dynamic parity and unified accuracy suite
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src:/workspace/q1/repos/primebot_rl_mjlab:/workspace/q1/repos/mjlab/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python -m q1_ascend.tools.parity --motion "$Q1_MOTION" --steps 20 --backend mjlab --output .npu-loop/evidence/mjlab_adapter_parity.json
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src:/workspace/q1/repos/primebot_rl_mjlab:/workspace/q1/repos/mjlab/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python -m q1_ascend.tools.accuracy_suite --device npu:0 --motion "$Q1_MOTION" --output .npu-loop/evidence/accuracy_suite.json
+
+# Official full-contact adapter rollout with identical golden actions
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src:/workspace/q1/repos/primebot_rl_mjlab:/workspace/q1/repos/mjlab/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python benchmark/replay_official_adapter.py --output .npu-loop/evidence/official_adapter_replay
+
+# NPU policy closed loop on official CPU physics
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src:/workspace/q1/repos/primebot_rl_mjlab:/workspace/q1/repos/mjlab/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python benchmark/replay_npu_policy_official.py --output .npu-loop/evidence/npu_policy_official_replay
+
+# Explicit official policy/simulation boundary measurement
+PYTHONPATH=/workspace/q1/repos/q1-task-bench/ascend/src:/workspace/q1/repos/primebot_rl_mjlab:/workspace/q1/repos/mjlab/src \
+Q1_XML=/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml \
+Q1_MOTION=/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz \
+/workspace/q1/venv/bin/python .npu-loop/evidence/measure_boundary.py > .npu-loop/evidence/boundary_metrics.json
+
+# Profiling status (no profiling claim in Phase 1)
+cat > .npu-loop/evidence/profiling.csv <<'CSV'
+artifact,status,reason
+baseline_npu_profiling,NOT_COLLECTED,Phase 1 coverage audit only; no profiling claim is made.
+official_throughput_s08,NOT_RUN,Official measure_throughput.py requires 4096 env and a dedicated benchmark run.
+CSV

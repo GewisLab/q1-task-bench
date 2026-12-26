@@ -1,0 +1,13 @@
+{
+  "python": "3.12.15",
+  "torch": "2.14.0+cpu",
+  "torch_npu": "2.14.0",
+  "triton": "3.6.0",
+  "cann": "9.2.0",
+  "driver": "26.1.1",
+  "npu": "Ascend910_9382",
+  "npu_family": "910B",
+  "mujoco": "3.7.0",
+  "warp": "1.12.1",
+  "source": "live npu-smi 26.1.1 and reports/npu_loop_2026-12-26/accuracy_suite.json"
+}

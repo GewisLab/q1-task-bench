@@ -1,0 +1,580 @@
+{
+  "hardware": {
+    "platform": "Linux-5.10.0-216.0.0.115.oe2203sp4.aarch64-aarch64-with-glibc2.38",
+    "capabilities": {
+      "family": "910B",
+      "supported": true,
+      "device_name": "Ascend910_9382",
+      "device_index": 0,
+      "total_memory_mb": 62740,
+      "cube_core_num": 24,
+      "vector_core_num": 48,
+      "l2_cache_size": "192MB",
+      "torch_version": "2.14.0+cpu",
+      "torch_npu_version": "2.14.0",
+      "cann_version": "9.2.0",
+      "driver_version": "26.1.1",
+      "triton_version": "3.6.0",
+      "device_count": 2,
+      "bf16_supported": true,
+      "fp16_supported": null,
+      "hccl_available": true,
+      "raw": {
+        "L2_cache_size": 201326592,
+        "cube_core_num": 24,
+        "gcnArchName": null,
+        "is_integrated": null,
+        "is_multi_gpu_board": null,
+        "major": null,
+        "max_threads_per_multi_processor": null,
+        "minor": null,
+        "multi_processor_count": 48,
+        "name": "Ascend910_9382",
+        "regs_per_multiprocessor": null,
+        "total_memory": 65787658240,
+        "uuid": "00cc0800-d001-0000-0000-78eb465ab83e",
+        "vector_core_num": 48,
+        "warp_size": null
+      }
+    },
+    "certified_families": [
+      "910B",
+      "910C",
+      "950"
+    ],
+    "excluded_families": [
+      "310P"
+    ],
+    "note": "能力探测不代表跨代精度认证；未实跑家族必须标记为 uncertified"
+  },
+  "native_ops": {
+    "terms": 1.52587890625e-05,
+    "reward": 2.384185791015625e-07,
+    "obs": 1.1920928955078125e-07,
+    "cpu_ms": 80.18273239955306,
+    "npu_ms": 0.11028959881514311,
+    "speedup": 727.0198936342828
+  },
+  "ppo_update": {
+    "device": "npu:0",
+    "forward_actor_max_abs": 2.1606683731079102e-07,
+    "forward_critic_max_abs": 1.4901161193847656e-07,
+    "loss_abs": 1.1920928955078125e-07,
+    "gradient_max_abs": 1.4901161193847656e-08,
+    "parameter_max_abs": 3.735191421583295e-05,
+    "metrics": {
+      "policy": 0.0,
+      "value": 1.1920928955078125e-07,
+      "entropy": 1.9073486328125e-06,
+      "kl": 0.0,
+      "clip_frac": 0.0
+    },
+    "atol": 2e-06,
+    "rtol": 0.0001,
+    "param_atol": 0.0001,
+    "param_rtol": 0.001,
+    "gradient_max_scaled_error": 0.004632481839507818,
+    "parameter_max_scaled_error": 0.3734509348869324,
+    "passed": true
+  },
+  "official_dynamic": {
+    "motion_file": "/workspace/q1/repos/primebot_rl_mjlab/src/assets/motions/q1/q1_getUp.npz",
+    "backend": "mjlab",
+    "npu_physics_claim": false,
+    "steps": 20,
+    "passed": true,
+    "failed_items": [],
+    "tolerances": {
+      "obs_atol": 1e-05,
+      "reward_atol": 1e-05,
+      "state_atol": 1e-05,
+      "term_atol": 1e-05,
+      "rel_tol": 0.01
+    },
+    "items": {
+      "reset.qpos": {
+        "kind": "state",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.qvel": {
+        "kind": "state",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.ref_joint_pos": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.ref_joint_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.ref_anchor_gravity": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.projected_gravity": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.base_ang_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.joint_pos_rel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.joint_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "reset.obs.last_action": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.ref_joint_pos": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.ref_joint_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.ref_anchor_gravity": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.projected_gravity": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.base_ang_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.joint_pos_rel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.joint_vel": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.obs.last_action": {
+        "kind": "obs",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.qpos": {
+        "kind": "state",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.qvel": {
+        "kind": "state",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.total": {
+        "kind": "reward",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_global_root_pos": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_global_root_ori": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_body_pos": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_body_ori": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_body_lin_vel": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.motion_body_ang_vel": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.action_rate_l2": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.joint_limit": {
+        "kind": "reward_term",
+        "max_abs": 2.980232241545089e-09,
+        "max_rel": 4.674582453119536e-08,
+        "max_scaled_error": 4.602392403363352e-06,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.reward.self_collisions": {
+        "kind": "reward_term",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "max_scaled_error": 0.0,
+        "failed_count": 0,
+        "first_failed_index": null,
+        "passed": true,
+        "atol": 1e-05
+      },
+      "step.done": {
+        "kind": "bool",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "passed": true,
+        "atol": 0.0
+      },
+      "step.timeout": {
+        "kind": "bool",
+        "max_abs": 0.0,
+        "max_rel": 0.0,
+        "passed": true,
+        "atol": 0.0
+      }
+    },
+    "records": [
+      {
+        "step": -1,
+        "phase": "reset"
+      },
+      {
+        "step": 0,
+        "phase": "step",
+        "official_reward": 0.07811369001865387,
+        "native_reward": 0.07811369001865387,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 1,
+        "phase": "step",
+        "official_reward": 0.07700789719820023,
+        "native_reward": 0.07700789719820023,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 2,
+        "phase": "step",
+        "official_reward": 0.07698864489793777,
+        "native_reward": 0.07698864489793777,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 3,
+        "phase": "step",
+        "official_reward": 0.07628083974123001,
+        "native_reward": 0.07628083974123001,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 4,
+        "phase": "step",
+        "official_reward": 0.07539410889148712,
+        "native_reward": 0.07539410889148712,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 5,
+        "phase": "step",
+        "official_reward": 0.07430274039506912,
+        "native_reward": 0.07430274039506912,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 6,
+        "phase": "step",
+        "official_reward": 0.07299487292766571,
+        "native_reward": 0.07299487292766571,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 7,
+        "phase": "step",
+        "official_reward": 0.07153815031051636,
+        "native_reward": 0.07153815031051636,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 8,
+        "phase": "step",
+        "official_reward": 0.07027902454137802,
+        "native_reward": 0.07027902454137802,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 9,
+        "phase": "step",
+        "official_reward": 0.06908917427062988,
+        "native_reward": 0.06908917427062988,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 10,
+        "phase": "step",
+        "official_reward": 0.06803910434246063,
+        "native_reward": 0.06803910434246063,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 11,
+        "phase": "step",
+        "official_reward": 0.0671294778585434,
+        "native_reward": 0.0671294778585434,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 12,
+        "phase": "step",
+        "official_reward": 0.06628753989934921,
+        "native_reward": 0.06628753989934921,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 13,
+        "phase": "step",
+        "official_reward": 0.06560542434453964,
+        "native_reward": 0.06560542434453964,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 14,
+        "phase": "step",
+        "official_reward": 0.06503744423389435,
+        "native_reward": 0.06503744423389435,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 15,
+        "phase": "step",
+        "official_reward": 0.06455177813768387,
+        "native_reward": 0.06455177813768387,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 16,
+        "phase": "step",
+        "official_reward": 0.06414483487606049,
+        "native_reward": 0.06414483487606049,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 17,
+        "phase": "step",
+        "official_reward": 0.06380800902843475,
+        "native_reward": 0.06380800902843475,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 18,
+        "phase": "step",
+        "official_reward": 0.06349735707044601,
+        "native_reward": 0.06349735707044601,
+        "official_done": false,
+        "native_done": false
+      },
+      {
+        "step": 19,
+        "phase": "step",
+        "official_reward": 0.06376542896032333,
+        "native_reward": 0.06376542896032333,
+        "official_done": false,
+        "native_done": false
+      }
+    ]
+  },
+  "native_ops_passed": true,
+  "core_passed": true,
+  "strict_passed": true
+}

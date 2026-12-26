@@ -1,0 +1,20 @@
+{
+  "boundary_metrics": {
+    "path": ".npu-loop/evidence/boundary_metrics.json",
+    "tensor_api_host_transfers": 0,
+    "numpy_api_host_transfers": 14,
+    "numpy_api_host_bytes": 1001
+  },
+  "official_throughput_s08": {
+    "status": "NOT_RUN",
+    "reason": "Requires dedicated 4096-env official measure_throughput.py run."
+  },
+  "npu_profiling": {
+    "status": "NOT_COLLECTED",
+    "reason": "No kernel profiling claim is made in this loop checkpoint."
+  },
+  "peak_memory_mb": {
+    "status": "NOT_MEASURED",
+    "reason": "Official project does not define a memory SLA; no value is invented."
+  }
+}

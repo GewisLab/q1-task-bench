@@ -1,0 +1,22 @@
+{
+  "tensor_api": {
+    "host_transfers": 0,
+    "host_bytes": 0,
+    "syncs": 0
+  },
+  "numpy_api": {
+    "host_transfers": 14,
+    "host_bytes": 1001,
+    "syncs": 14
+  },
+  "tensor_delta": {
+    "host_transfers": 0,
+    "host_bytes": 0,
+    "syncs": 0
+  },
+  "numpy_delta": {
+    "host_transfers": 14,
+    "host_bytes": 1001,
+    "syncs": 14
+  }
+}
