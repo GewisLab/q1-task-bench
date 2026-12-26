@@ -7,7 +7,7 @@
   "baseline": {
     "repository": "GewisLab/q1-task-bench",
     "atomgit_commit": "bcc28a554b2ac2bbff260430683d7e0bec893bc0",
-    "working_tree": "dirty; NPU loop implementation and evidence changes in progress",
+    "working_tree": "clean at 5291365105876acf22d588c9fb2b15ab6d7d8544",
     "gpu_golden": {
       "gpu": "NVIDIA GeForce RTX 4080 SUPER",
       "torch": "2.8.0+cu128",
@@ -66,7 +66,8 @@
     {"step": "3.4", "status": "COMPLETED", "summary": "Official adapter 12x500 rollout PASS with zero MDP/state difference."},
     {"step": "3.5", "status": "COMPLETED", "summary": "NPU policy official 500-step closed loop PASS; action max 3.81e-6."},
     {"step": "4.1", "status": "BLOCKED", "summary": "Red team found PPO/ONNX/S08/L4 and GPU-golden action gaps; explicit NPU fallback bug."},
-    {"step": "4.1", "status": "COMPLETED", "summary": "Fixed explicit NPU/CUDA request failure to raise instead of silently falling back to CPU."}
+    {"step": "4.1", "status": "COMPLETED", "summary": "Fixed explicit NPU/CUDA request failure to raise instead of silently falling back to CPU."},
+    {"step": "4.2", "status": "COMPLETED", "summary": "Committed BLOCKED checkpoint and corrected working-tree metadata to clean."}
   ],
   "rollback_reason": null,
   "blocked_reason": "Red team verdict BLOCKED: PPO independent golden initial state/loss missing; ONNX NPU provider untested; S08/L4 throughput and profiling incomplete; NPU policy vs GPU-golden action diagnostic fails; full NPU contact physics not implemented."
