@@ -100,6 +100,18 @@ def test_limit_qp_converges_for_ill_conditioned_spd_matrix():
     np.testing.assert_allclose(matrix @ force + linear, 0.0, atol=1e-8)
 
 
+def test_fp64_oracle_skips_constraint_work_without_limits(reference):
+    model, _contact_disabled, _oracle = reference
+    oracle = FPOracle(model)
+    qpos, qvel, action = _golden(10)
+    oracle.reset(qpos, qvel)
+    oracle.control_step(action)
+    assert oracle.diagnostic_forward_count == 10
+    assert oracle.constraint_forward_count == 0
+    assert oracle.qp_count == 0
+    assert oracle.linear_solve_count == 10
+
+
 def test_fp64_oracle_rejects_invalid_state(reference):
     model, _contact_disabled, _oracle = reference
     oracle = FPOracle(model)

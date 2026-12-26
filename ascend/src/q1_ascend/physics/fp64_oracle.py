@@ -54,11 +54,15 @@ class FPOracle:
         self.decimation = int(decimation)
         self._diagnostic_model = copy.deepcopy(model)
         self._diagnostic_model.opt.disableflags |= int(
-            mujoco.mjtDisableBit.mjDSBL_CONTACT | mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+            mujoco.mjtDisableBit.mjDSBL_CONTACT
+            | mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+            | mujoco.mjtDisableBit.mjDSBL_SENSOR
         )
         self._data = mujoco.MjData(self._diagnostic_model)
         self._constraint_model = copy.deepcopy(model)
-        self._constraint_model.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
+        self._constraint_model.opt.disableflags |= int(
+            mujoco.mjtDisableBit.mjDSBL_CONTACT | mujoco.mjtDisableBit.mjDSBL_SENSOR
+        )
         self._constraint_data = mujoco.MjData(self._constraint_model)
         self._regularization = np.empty(0, dtype=np.float64)
         self.actuator_ids = np.asarray(
@@ -98,6 +102,10 @@ class FPOracle:
         self.qpos: np.ndarray | None = None
         self.qvel: np.ndarray | None = None
         self.last_result: StepResult | None = None
+        self.diagnostic_forward_count = 0
+        self.constraint_forward_count = 0
+        self.qp_count = 0
+        self.linear_solve_count = 0
 
     def reset(self, qpos: np.ndarray, qvel: np.ndarray) -> None:
         qpos = np.asarray(qpos, dtype=np.float64)
@@ -121,6 +129,7 @@ class FPOracle:
         self._data.ctrl[:] = 0.0
         self._data.ctrl[self.actuator_ids] = target
         mujoco.mj_forward(self._diagnostic_model, self._data)
+        self.diagnostic_forward_count += 1
         actuator_force = np.asarray(self._data.actuator_force[self.actuator_ids], dtype=np.float64)
         low = np.asarray(self.model.actuator_forcerange[self.actuator_ids, 0], dtype=np.float64)
         high = np.asarray(self.model.actuator_forcerange[self.actuator_ids, 1], dtype=np.float64)
@@ -129,14 +138,6 @@ class FPOracle:
         actuator_damping = -np.asarray(self.model.actuator_biasprm[self.actuator_ids, 2], dtype=np.float64)
         damping[self._actuator_dofs] += np.where(saturated, 0.0, actuator_damping)
         self._step_implicit_damping = damping
-        self._constraint_data.qpos[:] = self.qpos
-        self._constraint_data.qvel[:] = self.qvel
-        self._constraint_data.ctrl[:] = 0.0
-        self._constraint_data.ctrl[self.actuator_ids] = target
-        mujoco.mj_forward(self._constraint_model, self._constraint_data)
-        self._regularization = np.asarray(
-            self._constraint_data.efc_R[: self._constraint_data.nefc], dtype=np.float64
-        ).copy()
         mass = np.empty((Q1_NV, Q1_NV), dtype=np.float64)
         mujoco.mj_fullM(self._diagnostic_model, mass, self._data.qM)
         rhs = self._data.qfrc_passive - self._data.qfrc_bias + self._data.qfrc_actuator
@@ -178,11 +179,20 @@ class FPOracle:
         if not rows:
             empty = np.empty(0, dtype=np.float64)
             return jacobian, aref, empty, empty, empty, empty, empty, empty
+        self._constraint_data.qpos[:] = self.qpos
+        self._constraint_data.qvel[:] = self.qvel
+        self._constraint_data.ctrl[:] = 0.0
+        mujoco.mj_forward(self._constraint_model, self._constraint_data)
+        self.constraint_forward_count += 1
+        self._regularization = np.asarray(
+            self._constraint_data.efc_R[: self._constraint_data.nefc], dtype=np.float64
+        ).copy()
         if self._regularization.size != len(rows):
             raise RuntimeError("独立限位行与 MuJoCo 正则化行数不一致")
         inverse_jacobian = np.linalg.solve(mass, jacobian.T)
         metric = jacobian @ inverse_jacobian + np.diag(self._regularization)
         linear = jacobian @ qacc_smooth - aref
+        self.qp_count += 1
         force, kkt = _solve_limit_qp(metric, linear)
         return (
             jacobian,
@@ -212,9 +222,14 @@ class FPOracle:
             kkt,
         ) = self._limit_constraints(mass, qacc_smooth)
         qfrc_constraint = jacobian.T @ force
-        qacc = np.linalg.solve(mass, rhs + qfrc_constraint)
+        if force.size:
+            qacc = np.linalg.solve(mass, rhs + qfrc_constraint)
+            self.linear_solve_count += 1
+        else:
+            qacc = qacc_smooth.copy()
         implicit_mass = mass + self.dt * np.diag(self._step_implicit_damping)
         implicit_qacc = np.linalg.solve(implicit_mass, rhs + qfrc_constraint)
+        self.linear_solve_count += 1
         qvel = self.qvel + self.dt * implicit_qacc
         qpos = self.qpos.copy()
         mujoco.mj_integratePos(self.model, qpos, qvel, self.dt)

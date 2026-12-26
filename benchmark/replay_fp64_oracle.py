@@ -151,6 +151,12 @@ def run(args) -> dict:
             "reference_seconds": reference_seconds,
             "oracle_ms_per_control_step": oracle_seconds * 1000 / args.steps,
         },
+        "counters": {
+            "diagnostic_forward": oracle.diagnostic_forward_count,
+            "constraint_forward": oracle.constraint_forward_count,
+            "qp": oracle.qp_count,
+            "linear_solve": oracle.linear_solve_count,
+        },
         "checkpoints": checkpoints,
         "per_trajectory": per_trajectory,
         "max_kkt_residual": float(kkt_residual.max()),
