@@ -1,0 +1,1113 @@
+EXE001 Shebang is present but file is not executable
+ --> benchmark/compare_fork_vs_official.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """对比官方栈与打了优化补丁的 fork：数值等价性 + 实测提速。
+  |
+
+PLW1510 `subprocess.run` without explicit `check` argument
+  --> benchmark/compare_fork_vs_official.py:60:12
+   |
+59 |     t0 = time.perf_counter()
+60 |     proc = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True)
+   |            ^^^^^^^^^^^^^^
+61 |     wall = time.perf_counter() - t0
+62 |     if proc.returncode != 0:
+   |
+help: Add explicit `check=False`
+   |
+59 |     t0 = time.perf_counter()
+   -     proc = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True)
+60 +     proc = subprocess.run(cmd, check=False, cwd=REPO, env=env, capture_output=True, text=True)
+61 |     wall = time.perf_counter() - t0
+   |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+F541 [*] f-string without any placeholders
+   --> benchmark/compare_fork_vs_official.py:142:15
+    |
+140 |     else:
+141 |         print(f"  [注] reward 序列不一致，最大差 {max_diff}")
+142 |         print(f"       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+    |
+help: Remove extraneous `f` prefix
+    |
+141 |         print(f"  [注] reward 序列不一致，最大差 {max_diff}")
+    -         print(f"       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+142 +         print("       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+    |
+
+F541 [*] f-string without any placeholders
+   --> benchmark/compare_fork_vs_official.py:143:15
+    |
+141 |         print(f"  [注] reward 序列不一致，最大差 {max_diff}")
+142 |         print(f"       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+    |
+help: Remove extraneous `f` prefix
+    |
+142 |         print(f"       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+    -         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+143 +         print("       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+    |
+
+F541 [*] f-string without any placeholders
+   --> benchmark/compare_fork_vs_official.py:144:15
+    |
+142 |         print(f"       这**不能**作为反对补丁的证据：本栈非逐位可复现——")
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+146 |         print(f"       见 benchmark/verify_delay_sync_removal.py。")
+    |
+help: Remove extraneous `f` prefix
+    |
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+    -         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+144 +         print("       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+    |
+
+F541 [*] f-string without any placeholders
+   --> benchmark/compare_fork_vs_official.py:145:15
+    |
+143 |         print(f"       未打补丁跑两次同样会分歧（GPU 物理接触求解用并行归约，")
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+146 |         print(f"       见 benchmark/verify_delay_sync_removal.py。")
+147 |     print("=" * 70)
+    |
+help: Remove extraneous `f` prefix
+    |
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+    -         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+145 +         print("       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+146 |         print(f"       见 benchmark/verify_delay_sync_removal.py。")
+    |
+
+F541 [*] f-string without any placeholders
+   --> benchmark/compare_fork_vs_official.py:146:15
+    |
+144 |         print(f"       浮点求和顺序不固定）。用 --control 可复现该噪声底线。")
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+146 |         print(f"       见 benchmark/verify_delay_sync_removal.py。")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+147 |     print("=" * 70)
+148 |     print("  注：迭代耗时随训练进度变化（早期约 4.4s、收敛后约 2.3s @4096 envs），")
+    |
+help: Remove extraneous `f` prefix
+    |
+145 |         print(f"       真正的等价证据是补丁写入 sim 的 ctrl 逐位相同，")
+    -         print(f"       见 benchmark/verify_delay_sync_removal.py。")
+146 +         print("       见 benchmark/verify_delay_sync_removal.py。")
+147 |     print("=" * 70)
+    |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/compare_precision_npz.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Compare replayable Q1 precision NPZ logs without requiring GPU/NPU runtimes."""
+3 | from __future__ import annotations
+  |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/eval_policy.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """统一策略质量评测协议：加载 checkpoint，跑 N 个 episode，报告跟踪误差与存活时长。
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> benchmark/eval_policy.py:91:5
+    |
+ 89 |       sys.path.insert(0, str(REPO))
+ 90 |       sys.path.insert(0, str(REPO / "src"))
+ 91 | /     import torch
+ 92 | |
+ 93 | |     import mjlab.tasks  # noqa: F401
+ 94 | |     import src.tasks  # noqa: F401
+ 95 | |     from mjlab.envs import ManagerBasedRlEnv
+ 96 | |     from mjlab.rl import RslRlVecEnvWrapper
+ 97 | |     from mjlab.tasks.registry import load_runner_cls
+ 98 | |     from scripts.train import TrainConfig
+ 99 | |
+100 | |     from src.tasks.tracking.mdp import MotionCommandCfg
+    | |_______________________________________________________^
+101 |
+102 |       pt = resolve_checkpoint(args.checkpoint)
+    |
+help: Organize imports
+   |
+90 |     sys.path.insert(0, str(REPO / "src"))
+   -     import torch
+   -
+91 |     import mjlab.tasks  # noqa: F401
+92 |     import src.tasks  # noqa: F401
+93 +     import torch
+94 |     from mjlab.envs import ManagerBasedRlEnv
+95 |     from mjlab.rl import RslRlVecEnvWrapper
+96 |     from mjlab.tasks.registry import load_runner_cls
+97 |     from scripts.train import TrainConfig
+   -
+98 |     from src.tasks.tracking.mdp import MotionCommandCfg
+   |
+
+F841 Local variable `n_act` is assigned to but never used
+   --> benchmark/eval_policy.py:146:5
+    |
+144 |     # 所以"是否撑到上限"不能用 extras 判断，直接用 env.max_episode_length 比。
+145 |     obs, _ = env.reset()
+146 |     n_act = raw.action_manager.total_action_dim
+    |     ^^^^^
+147 |     max_len = int(env.max_episode_length)
+    |
+help: Remove assignment to unused variable `n_act`
+    |
+145 |     obs, _ = env.reset()
+    -     n_act = raw.action_manager.total_action_dim
+146 |     max_len = int(env.max_episode_length)
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/inference_benchmark.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """真机/边缘部署 benchmark：ONNX 推理延迟、内存峰值、与 torch 的数值对账。
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/inference_benchmark.py:62:5
+   |
+60 |   # ---------------------------------------------------------------------------
+61 |   def phase_reference(args) -> int:
+62 | /     import numpy as np
+63 | |     import torch
+64 | |     from dataclasses import asdict, replace
+   | |___________________________________________^
+65 |
+66 |       sys.path.insert(0, str(REPO))
+   |
+help: Organize imports
+   |
+61 | def phase_reference(args) -> int:
+62 +     from dataclasses import asdict, replace
+63 +
+64 |     import numpy as np
+65 |     import torch
+   -     from dataclasses import asdict, replace
+66 |
+   |
+
+RUF010 [*] Use explicit conversion flag
+   --> benchmark/inference_benchmark.py:198:36
+    |
+196 |     obs, act_torch = ref["obs"], ref["actions_torch"]
+197 |     print(f"[INFO] ground truth: obs {obs.shape}, actions {act_torch.shape}")
+198 |     print(f"[INFO] 来自 checkpoint: {str(ref['checkpoint'])}")
+    |                                      ^^^^^^^^^^^^^^^^^^^^^^
+199 |
+200 |     # 默认测参考阶段**自己重新导出**的那份，保证与 torch 参考同源。
+    |
+help: Replace with conversion flag
+    |
+197 |     print(f"[INFO] ground truth: obs {obs.shape}, actions {act_torch.shape}")
+    -     print(f"[INFO] 来自 checkpoint: {str(ref['checkpoint'])}")
+198 +     print(f"[INFO] 来自 checkpoint: {ref['checkpoint']!s}")
+199 |
+    |
+
+PLW1510 `subprocess.run` without explicit `check` argument
+   --> benchmark/inference_benchmark.py:318:15
+    |
+317 |     try:
+318 |         out = subprocess.run(["du", "-sh", "/root/autodl-tmp/venvs/q1-deploy"],
+    |               ^^^^^^^^^^^^^^
+319 |                              capture_output=True, text=True, timeout=60).stdout
+320 |         if not out:
+    |
+help: Add explicit `check=False`
+    |
+318 |         out = subprocess.run(["du", "-sh", "/root/autodl-tmp/venvs/q1-deploy"],
+    -                              capture_output=True, text=True, timeout=60).stdout
+319 +                              check=False, capture_output=True, text=True, timeout=60).stdout
+320 |         if not out:
+    |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/micro_bench_delay_chain.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """在 `scene.write_data_to_sim()` 内部逐级计时，定位 CPU 开销（对准 robot entity）。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/micro_bench_delay_chain.py:40:45
+   |
+38 | sys.path.insert(0, str(BENCH_DIR))
+39 |
+40 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+39 |
+   - from protocol import setup_training_device  # noqa: E402
+40 + from protocol import setup_training_device
+41 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/micro_bench_delay_chain.py:73:5
+   |
+71 |       os.chdir(repo)
+72 |
+73 | /     import torch
+74 | |     import mjlab.tasks  # noqa: F401
+75 | |     import src.tasks  # noqa: F401
+76 | |     from mjlab.envs import ManagerBasedRlEnv
+77 | |     from scripts.train import TrainConfig
+   | |_________________________________________^
+78 |
+79 |       device = setup_training_device([args.gpu])
+   |
+help: Organize imports
+   |
+72 |
+   -     import torch
+73 |     import mjlab.tasks  # noqa: F401
+74 |     import src.tasks  # noqa: F401
+75 +     import torch
+76 |     from mjlab.envs import ManagerBasedRlEnv
+   |
+
+F401 [*] `torch` imported but unused
+  --> benchmark/micro_bench_delay_chain.py:73:12
+   |
+71 |     os.chdir(repo)
+72 |
+73 |     import torch
+   |            ^^^^^
+74 |     import mjlab.tasks  # noqa: F401
+75 |     import src.tasks  # noqa: F401
+   |
+help: Remove unused import: `torch`
+   |
+72 |
+   -     import torch
+73 |     import mjlab.tasks  # noqa: F401
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/micro_bench_terminations.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """逐个计时 Q1 的 5 个终止项，定位终止判定为何每次 48.7 ms。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/micro_bench_terminations.py:35:45
+   |
+33 | sys.path.insert(0, str(BENCH_DIR))
+34 |
+35 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+34 |
+   - from protocol import setup_training_device  # noqa: E402
+35 + from protocol import setup_training_device
+36 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/micro_bench_terminations.py:58:5
+   |
+56 |       os.chdir(repo)
+57 |
+58 | /     import torch
+59 | |     import mjlab.tasks  # noqa: F401
+60 | |     import src.tasks  # noqa: F401
+61 | |     from mjlab.envs import ManagerBasedRlEnv
+62 | |     from scripts.train import TrainConfig
+   | |_________________________________________^
+63 |
+64 |       device = setup_training_device([args.gpu])
+   |
+help: Organize imports
+   |
+57 |
+   -     import torch
+58 |     import mjlab.tasks  # noqa: F401
+59 |     import src.tasks  # noqa: F401
+60 +     import torch
+61 |     from mjlab.envs import ManagerBasedRlEnv
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/micro_bench_write_ctrl.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """微基准：定位 `scene.write_data_to_sim()` 为什么慢（6.6 ms/次）。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/micro_bench_write_ctrl.py:35:45
+   |
+33 | sys.path.insert(0, str(BENCH_DIR))
+34 |
+35 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+34 |
+   - from protocol import setup_training_device  # noqa: E402
+35 + from protocol import setup_training_device
+36 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/micro_bench_write_ctrl.py:53:5
+   |
+51 |       os.chdir(repo)
+52 |
+53 | /     import torch
+54 | |     import mjlab.tasks  # noqa: F401
+55 | |     import src.tasks  # noqa: F401
+56 | |     from mjlab.envs import ManagerBasedRlEnv
+57 | |     from scripts.train import TrainConfig
+   | |_________________________________________^
+58 |
+59 |       device = setup_training_device([args.gpu])
+   |
+help: Organize imports
+   |
+52 |
+   -     import torch
+53 |     import mjlab.tasks  # noqa: F401
+54 |     import src.tasks  # noqa: F401
+55 +     import torch
+56 |     from mjlab.envs import ManagerBasedRlEnv
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/profile_gpu_kernels.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """用 PyTorch profiler 拿**真实 GPU kernel 时间**分布，判断还能不能优化。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/profile_gpu_kernels.py:32:45
+   |
+30 | sys.path.insert(0, str(BENCH_DIR))
+31 |
+32 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+31 |
+   - from protocol import setup_training_device  # noqa: E402
+32 + from protocol import setup_training_device
+33 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/profile_gpu_kernels.py:56:5
+   |
+54 |       os.chdir(repo)
+55 |
+56 | /     import torch
+57 | |     import mjlab.tasks  # noqa: F401
+58 | |     import src.tasks  # noqa: F401
+59 | |     from mjlab.envs import ManagerBasedRlEnv
+60 | |     from scripts.train import TrainConfig
+   | |_________________________________________^
+61 |
+62 |       device = setup_training_device([args.gpu])
+   |
+help: Organize imports
+   |
+55 |
+   -     import torch
+56 |     import mjlab.tasks  # noqa: F401
+57 |     import src.tasks  # noqa: F401
+58 +     import torch
+59 |     from mjlab.envs import ManagerBasedRlEnv
+   |
+
+F841 Local variable `obs` is assigned to but never used
+  --> benchmark/profile_gpu_kernels.py:83:5
+   |
+81 |     env = ManagerBasedRlEnv(cfg=cfg.env, device=device)
+82 |     n_act = env.action_manager.total_action_dim
+83 |     obs = env.reset()
+   |     ^^^
+84 |
+85 |     # 预热
+   |
+help: Remove assignment to unused variable `obs`
+   |
+82 |     n_act = env.action_manager.total_action_dim
+   -     obs = env.reset()
+83 +     env.reset()
+84 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/profile_train.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """拆解官方训练循环的时间去向（定位优化对象，不改官方仓库）。
+  |
+
+F401 [*] `protocol.collect_env_info` imported but unused
+  --> benchmark/profile_train.py:38:22
+   |
+36 | sys.path.insert(0, str(BENCH_DIR))
+37 |
+38 | from protocol import collect_env_info, setup_training_device  # noqa: E402
+   |                      ^^^^^^^^^^^^^^^^
+help: Remove unused import: `protocol.collect_env_info`
+   |
+37 |
+   - from protocol import collect_env_info, setup_training_device  # noqa: E402
+38 + from protocol import setup_training_device  # noqa: E402
+39 |
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/profile_train.py:38:63
+   |
+36 | sys.path.insert(0, str(BENCH_DIR))
+37 |
+38 | from protocol import collect_env_info, setup_training_device  # noqa: E402
+   |                                                               ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+37 |
+   - from protocol import collect_env_info, setup_training_device  # noqa: E402
+38 + from protocol import collect_env_info, setup_training_device
+39 |
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `ANN001`, `ANN002`, `ANN003`)
+   --> benchmark/profile_train.py:103:40
+    |
+101 |     original = getattr(cls, method)
+102 |
+103 |     def timed(self, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+104 |         depth = TIMERS._depth
+105 |         TIMERS.depths.setdefault(label, depth)
+    |
+help: Remove unused `noqa` directive
+    |
+102 |
+    -     def timed(self, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+103 +     def timed(self, *args, **kwargs):
+104 |         depth = TIMERS._depth
+    |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `ANN001`, `ANN002`, `ANN003`)
+   --> benchmark/profile_train.py:121:34
+    |
+119 |     original = getattr(module, name)
+120 |
+121 |     def timed(*args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+122 |         depth = TIMERS._depth
+123 |         TIMERS.depths.setdefault(label, depth)
+    |
+help: Remove unused `noqa` directive
+    |
+120 |
+    -     def timed(*args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+121 +     def timed(*args, **kwargs):
+122 |         depth = TIMERS._depth
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> benchmark/profile_train.py:152:5
+    |
+150 |       #                    sim.step / scene.update] → termination.compute → 观测
+151 |       # 注意 decimation=10，所以 Simulation.step 每个 env step 被调 10 次。
+152 | /     from mjlab.envs import ManagerBasedRlEnv
+153 | |     from mjlab.managers.observation_manager import ObservationManager
+154 | |     from mjlab.managers.reward_manager import RewardManager
+155 | |     from mjlab.managers.termination_manager import TerminationManager
+156 | |     from mjlab.managers.action_manager import ActionManager
+    | |___________________________________________________________^
+157 |
+158 |       _wrap(ManagerBasedRlEnv, "step", "env.step(总)")
+    |
+help: Organize imports
+    |
+152 |     from mjlab.envs import ManagerBasedRlEnv
+153 +     from mjlab.managers.action_manager import ActionManager
+154 |     from mjlab.managers.observation_manager import ObservationManager
+155 |     from mjlab.managers.reward_manager import RewardManager
+156 |     from mjlab.managers.termination_manager import TerminationManager
+    -     from mjlab.managers.action_manager import ActionManager
+157 |
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> benchmark/profile_train.py:165:9
+    |
+163 |       _wrap(TerminationManager, "compute", "  终止判定")
+164 |       try:
+165 | /         from mjlab.sim.sim import Simulation
+166 | |         from mjlab.scene.scene import Scene
+    | |___________________________________________^
+167 |           _wrap(Simulation, "step", "  仿真 physics step ×dec")
+168 |           _wrap(Scene, "write_data_to_sim", "  scene.write_data_to_sim ×dec")
+    |
+help: Organize imports
+    |
+164 |     try:
+165 +         from mjlab.scene.scene import Scene
+166 |         from mjlab.sim.sim import Simulation
+    -         from mjlab.scene.scene import Scene
+167 |         _wrap(Simulation, "step", "  仿真 physics step ×dec")
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> benchmark/profile_train.py:195:5
+    |
+193 |       os.chdir(repo)
+194 |
+195 | /     import mjlab.tasks  # noqa: F401
+196 | |     import src.tasks  # noqa: F401
+197 | |     from dataclasses import replace
+198 | |
+199 | |     from scripts.train import TrainConfig, run_train
+    | |____________________________________________________^
+200 |
+201 |       install_hooks(args.deep)
+    |
+help: Organize imports
+    |
+194 |
+195 +     from dataclasses import replace
+196 +
+197 |     import mjlab.tasks  # noqa: F401
+198 |     import src.tasks  # noqa: F401
+    -     from dataclasses import replace
+    -
+199 |     from scripts.train import TrainConfig, run_train
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> benchmark/protocol.py:114:13
+    |
+112 |       if requested.startswith("npu"):
+113 |           try:
+114 | /             import torch_npu  # noqa: F401
+115 | |
+116 | |             import torch
+    | |________________________^
+117 |
+118 |               if torch.npu.is_available():
+    |
+help: Organize imports
+    |
+113 |         try:
+    -             import torch_npu  # noqa: F401
+    -
+114 |             import torch
+115 +             import torch_npu  # noqa: F401
+116 |
+    |
+
+F401 `torch_npu` imported but unused; consider using `importlib.util.find_spec` to test for availability
+   --> benchmark/protocol.py:171:16
+    |
+169 |         info["gpu"] = torch.cuda.get_device_name(0)
+170 |     try:
+171 |         import torch_npu
+    |                ^^^^^^^^^
+172 |
+173 |         if torch.npu.is_available():
+    |
+help: Remove unused import: `torch_npu`
+
+RUF059 Unpacked variable `obs` is never used
+   --> benchmark/protocol.py:298:13
+    |
+296 |                 action = torch.from_numpy(rng.standard_normal(action.shape).astype(np.float32)).to(device)
+297 |
+298 |             obs, reward, terminated, truncated, info = env.step(action)
+    |             ^^^
+299 |             done = bool(terminated or truncated)
+300 |             steps += 1
+    |
+help: Prefix it with an underscore or any other dummy variable pattern
+    |
+297 |
+    -             obs, reward, terminated, truncated, info = env.step(action)
+298 +             _obs, reward, terminated, truncated, info = env.step(action)
+299 |             done = bool(terminated or truncated)
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF059 Unpacked variable `reward` is never used
+   --> benchmark/protocol.py:298:18
+    |
+296 |                 action = torch.from_numpy(rng.standard_normal(action.shape).astype(np.float32)).to(device)
+297 |
+298 |             obs, reward, terminated, truncated, info = env.step(action)
+    |                  ^^^^^^
+299 |             done = bool(terminated or truncated)
+300 |             steps += 1
+    |
+help: Prefix it with an underscore or any other dummy variable pattern
+    |
+297 |
+    -             obs, reward, terminated, truncated, info = env.step(action)
+298 +             obs, _reward, terminated, truncated, info = env.step(action)
+299 |             done = bool(terminated or truncated)
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> benchmark/protocol.py:345:5
+    |
+343 |           elif device.startswith("npu"):
+344 |               result.throughput["device_utilization"] = 100.0  # 由 npu-smi 外部补充
+345 | /     except Exception:
+346 | |         pass
+    | |____________^
+347 |
+348 |       env.close()
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> benchmark/protocol.py:345:12
+    |
+343 |         elif device.startswith("npu"):
+344 |             result.throughput["device_utilization"] = 100.0  # 由 npu-smi 外部补充
+345 |     except Exception:
+    |            ^^^^^^^^^
+346 |         pass
+    |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/record_training_videos.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """训练中录制 ~30 秒、1080p、内容不重复的视频（包装官方 train.py，不改进代码）。
+  |
+
+RUF046 Value being cast to `int` is already an integer
+  --> benchmark/record_training_videos.py:57:20
+   |
+55 |     args = parser.parse_args()
+56 |
+57 |     video_length = int(round(args.seconds * args.fps))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+58 |     interval = max(video_length + 1, int(round(video_length * args.gap_fraction)))
+59 |     # 需要跑够的步数：最后一段视频起点 + 长度
+   |
+help: Remove unnecessary `int` call
+   |
+56 |
+   -     video_length = int(round(args.seconds * args.fps))
+57 +     video_length = round(args.seconds * args.fps)
+58 |     interval = max(video_length + 1, int(round(video_length * args.gap_fraction)))
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+  --> benchmark/record_training_videos.py:58:38
+   |
+57 |     video_length = int(round(args.seconds * args.fps))
+58 |     interval = max(video_length + 1, int(round(video_length * args.gap_fraction)))
+   |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+59 |     # 需要跑够的步数：最后一段视频起点 + 长度
+60 |     steps_needed = (args.num_videos - 1) * interval + video_length
+   |
+help: Remove unnecessary `int` call
+   |
+57 |     video_length = int(round(args.seconds * args.fps))
+   -     interval = max(video_length + 1, int(round(video_length * args.gap_fraction)))
+58 +     interval = max(video_length + 1, round(video_length * args.gap_fraction))
+59 |     # 需要跑够的步数：最后一段视频起点 + 长度
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+PLW1510 `subprocess.run` without explicit `check` argument
+  --> benchmark/record_training_videos.py:91:12
+   |
+90 |     t0 = time.perf_counter()
+91 |     proc = subprocess.run(full, cwd=REPO, capture_output=True, text=True)
+   |            ^^^^^^^^^^^^^^
+92 |     wall = time.perf_counter() - t0
+93 |     if proc.returncode != 0:
+   |
+help: Add explicit `check=False`
+   |
+90 |     t0 = time.perf_counter()
+   -     proc = subprocess.run(full, cwd=REPO, capture_output=True, text=True)
+91 +     proc = subprocess.run(full, check=False, cwd=REPO, capture_output=True, text=True)
+92 |     wall = time.perf_counter() - t0
+   |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+PLW1510 `subprocess.run` without explicit `check` argument
+   --> benchmark/record_training_videos.py:163:15
+    |
+161 | def probe(path: Path) -> dict:
+162 |     try:
+163 |         out = subprocess.run(
+    |               ^^^^^^^^^^^^^^
+164 |             ["ffprobe", "-v", "error", "-select_streams", "v:0",
+165 |              "-show_entries", "stream=width,height,nb_frames,r_frame_rate,duration",
+    |
+help: Add explicit `check=False`
+    |
+166 |              "-of", "json", str(path)],
+    -             capture_output=True, text=True, timeout=120).stdout
+167 +             check=False, capture_output=True, text=True, timeout=120).stdout
+168 |         s = json.loads(out)["streams"][0]
+    |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+RUF100 [*] Unused `noqa` directive (unused: `F401`)
+   --> benchmark/record_training_videos.py:179:29
+    |
+177 |     """抽 n 帧，每帧缩到 8×8 灰度，取均值 → 内容指纹。"""
+178 |     try:
+179 |         import numpy as np  # noqa: F401
+    |                             ^^^^^^^^^^^^
+180 |     except ImportError:
+181 |         return []
+    |
+help: Remove unused `noqa` directive
+    |
+178 |     try:
+    -         import numpy as np  # noqa: F401
+179 +         import numpy as np
+180 |     except ImportError:
+    |
+
+PLW1510 `subprocess.run` without explicit `check` argument
+   --> benchmark/record_training_videos.py:183:15
+    |
+181 |         return []
+182 |     try:
+183 |         out = subprocess.run(
+    |               ^^^^^^^^^^^^^^
+184 |             ["ffmpeg", "-v", "error", "-i", str(path), "-vf",
+185 |              f"select='not(mod(n\\,{max(1, 1500 // n)}))',scale=8:8,format=gray",
+    |
+help: Add explicit `check=False`
+    |
+186 |              "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+    -             capture_output=True, timeout=180).stdout
+187 +             check=False, capture_output=True, timeout=180).stdout
+188 |         arr = np.frombuffer(out, dtype=np.uint8)
+    |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/run_shanshen_npu.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """启元 Q1 闪身步（shanshen）动作跟踪 NPU 训练入口。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/run_shanshen_npu.py:60:62
+   |
+58 |     os.environ["Q1_MOTION"] = str(motion_path.resolve())
+59 |
+60 |     from q1_ascend.training.ppo import PPOConfig, train_ppo  # noqa: E402
+   |                                                              ^^^^^^^^^^^^
+61 |
+62 |     cfg = PPOConfig(
+   |
+help: Remove unused `noqa` directive
+   |
+59 |
+   -     from q1_ascend.training.ppo import PPOConfig, train_ppo  # noqa: E402
+60 +     from q1_ascend.training.ppo import PPOConfig, train_ppo
+61 |
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/sweep_num_envs.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """玩具实验矩阵：扫 num_envs × 官方/fork，摸吞吐缩放曲线并找最优配置。
+  |
+
+PLW1510 `subprocess.run` without explicit `check` argument
+  --> benchmark/sweep_num_envs.py:56:12
+   |
+55 |     t0 = time.perf_counter()
+56 |     proc = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True)
+   |            ^^^^^^^^^^^^^^
+57 |     wall = time.perf_counter() - t0
+58 |     if proc.returncode != 0:
+   |
+help: Add explicit `check=False`
+   |
+55 |     t0 = time.perf_counter()
+   -     proc = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True)
+56 +     proc = subprocess.run(cmd, check=False, cwd=REPO, env=env, capture_output=True, text=True)
+57 |     wall = time.perf_counter() - t0
+   |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/train_benchmark.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """官方 mjlab 栈的**训练吞吐基准**（GPU/NPU 通用，可复现）。
+  |
+
+F401 [*] `numpy` imported but unused
+  --> benchmark/train_benchmark.py:44:17
+   |
+42 | from pathlib import Path
+43 |
+44 | import numpy as np
+   |                 ^^
+45 |
+46 | BENCH_DIR = Path(__file__).resolve().parent
+   |
+help: Remove unused import: `numpy`
+   |
+43 |
+   - import numpy as np
+44 |
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/train_benchmark.py:49:63
+   |
+47 | sys.path.insert(0, str(BENCH_DIR))
+48 |
+49 | from protocol import collect_env_info, setup_training_device  # noqa: E402
+   |                                                               ^^^^^^^^^^^^
+50 |
+51 | #: 默认差分计时的两个迭代数（小规模，能和正在跑的基线训练共存）
+   |
+help: Remove unused `noqa` directive
+   |
+48 |
+   - from protocol import collect_env_info, setup_training_device  # noqa: E402
+49 + from protocol import collect_env_info, setup_training_device
+50 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/train_benchmark.py:59:5
+   |
+57 |   def run_child(args: argparse.Namespace) -> int:
+58 |       """在子进程里驱动官方训练，计量后把结果以一行的 JSON 打到 stdout。"""
+59 | /     import hashlib
+60 | |     import torch
+   | |________________^
+61 |
+62 |       repo = Path(args.repo).resolve()
+   |
+help: Organize imports
+   |
+59 |     import hashlib
+60 +
+61 |     import torch
+   |
+
+PLW1510 `subprocess.run` without explicit `check` argument
+   --> benchmark/train_benchmark.py:140:15
+    |
+138 | def _git_head(repo: Path) -> str | None:
+139 |     try:
+140 |         out = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+    |               ^^^^^^^^^^^^^^
+141 |                              capture_output=True, text=True, timeout=10)
+142 |         return out.stdout.strip() or None
+    |
+help: Add explicit `check=False`
+    |
+140 |         out = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+    -                              capture_output=True, text=True, timeout=10)
+141 +                              check=False, capture_output=True, text=True, timeout=10)
+142 |         return out.stdout.strip() or None
+    |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+PLW1510 `subprocess.run` without explicit `check` argument
+   --> benchmark/train_benchmark.py:154:19
+    |
+152 |     while not stop.is_set():
+153 |         try:
+154 |             res = subprocess.run(
+    |                   ^^^^^^^^^^^^^^
+155 |                 ["nvidia-smi", "--query-compute-apps=pid,used_memory",
+156 |                  "--format=csv,noheader,nounits"],
+    |
+help: Add explicit `check=False`
+    |
+156 |                  "--format=csv,noheader,nounits"],
+    -                 capture_output=True, text=True, timeout=5,
+157 +                 check=False, capture_output=True, text=True, timeout=5,
+158 |             )
+    |
+note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> benchmark/train_benchmark.py:163:9
+    |
+161 |                   if len(parts) == 2 and parts[0] == str(pid):
+162 |                       peak = max(peak, int(parts[1]) * 1024 * 1024)
+163 | /         except Exception:  # noqa: BLE001
+164 | |             pass
+    | |________________^
+165 |           stop.wait(0.5)
+166 |       out["nvidia_smi_peak_bytes"] = peak
+    |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/verify_ccd_iterations.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """测试调小 ccd_iterations 是否数值等价（潜在的 49% GPU 时间优化）。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/verify_ccd_iterations.py:33:45
+   |
+31 | sys.path.insert(0, str(BENCH_DIR))
+32 |
+33 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+32 |
+   - from protocol import setup_training_device  # noqa: E402
+33 + from protocol import setup_training_device
+34 |
+   |
+
+F541 [*] f-string without any placeholders
+   --> benchmark/verify_ccd_iterations.py:125:15
+    |
+123 |     if safe:
+124 |         print(f" 判定：ccd_iterations 可安全降到 {min(safe)}（数值逐位等价）")
+125 |         print(f"       CCD 占 GPU 时间约 49%，值得实测提速。")
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+126 |     else:
+127 |         print(" 判定：所有候选值都改变了结果 → 500 是本模型真需要的，放弃该优化。")
+    |
+help: Remove extraneous `f` prefix
+    |
+124 |         print(f" 判定：ccd_iterations 可安全降到 {min(safe)}（数值逐位等价）")
+    -         print(f"       CCD 占 GPU 时间约 49%，值得实测提速。")
+125 +         print("       CCD 占 GPU 时间约 49%，值得实测提速。")
+126 |     else:
+    |
+
+RUF100 [*] Unused `noqa` directive (unused: `F401`)
+   --> benchmark/verify_ccd_iterations.py:133:19
+    |
+132 | if __name__ == "__main__":
+133 |     import torch  # noqa: F401
+    |                   ^^^^^^^^^^^^
+134 |     raise SystemExit(main())
+    |
+help: Remove unused `noqa` directive
+    |
+132 | if __name__ == "__main__":
+    -     import torch  # noqa: F401
+133 +     import torch
+134 |     raise SystemExit(main())
+    |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/verify_delay_sync_removal.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """验证"去掉 delay buffer 的两个同步点"是否数值等价、能省多少。
+  |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> benchmark/verify_delay_sync_removal.py:46:45
+   |
+44 | sys.path.insert(0, str(BENCH_DIR))
+45 |
+46 | from protocol import setup_training_device  # noqa: E402
+   |                                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+45 |
+   - from protocol import setup_training_device  # noqa: E402
+46 + from protocol import setup_training_device
+47 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> benchmark/verify_delay_sync_removal.py:66:5
+   |
+64 |       os.chdir(repo)
+65 |
+66 | /     import torch
+67 | |     import mjlab.tasks  # noqa: F401
+68 | |     import src.tasks  # noqa: F401
+69 | |     from mjlab.envs import ManagerBasedRlEnv
+70 | |     from mjlab.utils.buffers.circular_buffer import CircularBuffer
+71 | |     from scripts.train import TrainConfig
+   | |_________________________________________^
+72 |
+73 |       device = setup_training_device([args.gpu])
+   |
+help: Organize imports
+   |
+65 |
+   -     import torch
+66 |     import mjlab.tasks  # noqa: F401
+67 |     import src.tasks  # noqa: F401
+68 +     import torch
+69 |     from mjlab.envs import ManagerBasedRlEnv
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> benchmark/verify_precision_npz.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Verify golden NPZ schemas, finite values, actions and state progression."""
+3 | from __future__ import annotations
+  |
+
+Found 69 errors.
+[*] 35 fixable with `--fix` (6 unsafe fixes available with `--fix --unsafe-fixes`).

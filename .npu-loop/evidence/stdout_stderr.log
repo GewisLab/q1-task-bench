@@ -1,0 +1,14 @@
+fatal: detected dubious ownership in repository at '/workspace/q1/repos/q1-task-bench'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /workspace/q1/repos/q1-task-bench
+fatal: detected dubious ownership in repository at '/workspace/q1/repos/q1-task-bench'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /workspace/q1/repos/q1-task-bench
+python 3.12.15
+torch 2.14.0+cpu
+torch_npu 2.14.0
+npu Ascend910_9382
+contract_mode end_to_end
+rollout_steps [20, 100, 500]
