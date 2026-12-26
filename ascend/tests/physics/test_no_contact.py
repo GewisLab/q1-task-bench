@@ -57,6 +57,9 @@ def test_no_contact_substep_matches_implicitfast(reference):
     )
     target = env.default_joint + 0.25 * action
     qacc = stepper.substep(torch.from_numpy(target[None].astype(np.float32)).to("npu:0"))
+    assert stepper.last_qacc_smooth is not None and stepper.last_qacc_implicit is not None
+    assert torch.isfinite(stepper.last_qacc_smooth).all()
+    assert torch.isfinite(stepper.last_qacc_implicit).all()
     expected = _mujoco_substep(env, model, qpos, qvel, target)
     np.testing.assert_allclose(qacc.cpu().numpy()[0], expected.qacc, atol=5e-4, rtol=1e-4)
     np.testing.assert_allclose(stepper.qvel.cpu().numpy()[0], expected.qvel, atol=2e-6, rtol=1e-5)
@@ -124,6 +127,9 @@ def test_no_contact_substep_matches_active_joint_limit(reference):
     )
     target = env.default_joint + 0.25 * action
     qacc = stepper.substep(torch.from_numpy(target[None].astype(np.float32)).to("npu:0"))
+    assert stepper.last_qacc_smooth is not None and stepper.last_qacc_implicit is not None
+    assert torch.isfinite(stepper.last_qacc_smooth).all()
+    assert torch.isfinite(stepper.last_qacc_implicit).all()
     expected = _mujoco_substep(env, model, qpos, qvel, target)
     np.testing.assert_allclose(qacc.cpu().numpy()[0], expected.qacc, atol=2e-3, rtol=1e-4)
     np.testing.assert_allclose(stepper.qvel.cpu().numpy()[0], expected.qvel, atol=2e-6, rtol=1e-5)
@@ -134,10 +140,22 @@ def test_no_contact_substep_matches_active_joint_limit(reference):
 
 def test_no_contact_rejects_invalid_inputs(reference):
     _env, model, topology = reference
-    with pytest.raises(ValueError, match="linalg.solve"):
-        NoContactStepper(model, topology, solve_device="npu")
+    with pytest.raises(ValueError, match="mass_backend"):
+        NoContactStepper(model, topology, mass_backend="invalid")
     stepper = NoContactStepper(model, topology)
     with pytest.raises(RuntimeError, match="reset"):
         stepper.substep(torch.zeros((1, 22), device="npu:0"))
     with pytest.raises(ValueError, match="批次不能为空|非空"):
         stepper.reset(torch.zeros((0, 29), device="npu:0"), torch.zeros((0, 28), device="npu:0"))
+    qpos = torch.zeros((1, 29), device="npu:0")
+    qpos[0, 3] = 1.0
+    qpos[0, 7:] = stepper.default_joint
+    stepper.reset(qpos, torch.zeros((1, 28), device="npu:0"))
+    previous_qpos = stepper.qpos.clone()
+    previous_qvel = stepper.qvel.clone()
+    target = stepper.default_joint[None].clone()
+    target[0, 0] = float("nan")
+    with pytest.raises(ValueError, match="target 必须有限"):
+        stepper.substep(target)
+    assert torch.equal(stepper.qpos, previous_qpos)
+    assert torch.equal(stepper.qvel, previous_qvel)

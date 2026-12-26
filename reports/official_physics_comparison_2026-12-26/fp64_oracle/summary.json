@@ -1,0 +1,185 @@
+{
+  "metadata": {
+    "source": "/workspace/q1/repos/q1-task-bench/reports/gpu_precision_replay_2026-12-24/dynamics/seed_42/policy_native_mujoco_500.npz",
+    "seed": 42,
+    "mode": "policy",
+    "frame": 10,
+    "backend": "fp64_oracle",
+    "device": "npu:0",
+    "spec": {
+      "xml_path": "/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml",
+      "xml_sha256": "837de014fa01baaa70e6b59a0e3826ebcc349bd02369eded3b2dd99d5c3e2df4",
+      "nq": 29,
+      "nv": 28,
+      "nu": 44,
+      "nbody": 28,
+      "body_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "body_names": [
+        "pelvis",
+        "left_hip_pitch_link",
+        "left_hip_roll_link",
+        "left_hip_yaw_link",
+        "left_knee_link",
+        "left_ankle_pitch_link",
+        "left_ankle_roll_link",
+        "right_hip_pitch_link",
+        "right_hip_roll_link",
+        "right_hip_yaw_link",
+        "right_knee_link",
+        "right_ankle_pitch_link",
+        "right_ankle_roll_link",
+        "waist_roll_link",
+        "torso_link",
+        "left_shoulder_pitch_link",
+        "left_shoulder_roll_link",
+        "left_shoulder_yaw_link",
+        "left_elbow_link",
+        "left_wrist_yaw_link",
+        "right_shoulder_pitch_link",
+        "right_shoulder_roll_link",
+        "right_shoulder_yaw_link",
+        "right_elbow_link",
+        "right_wrist_yaw_link",
+        "head_link"
+      ],
+      "timestep": 0.002,
+      "integrator": "IMPLICITFAST",
+      "solver": "NEWTON",
+      "cone": "PYRAMIDAL",
+      "jacobian": "SPARSE",
+      "gravity": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "iterations": 10,
+      "tolerance": 1e-08,
+      "impratio": 1.0
+    }
+  },
+  "counters": {
+    "cpu_solve": 1,
+    "diagnostic_forward": 1,
+    "constraint_forward": 0
+  },
+  "first_failure": null,
+  "stages": [
+    {
+      "name": "step_qacc_smooth",
+      "metrics": {
+        "qacc_smooth": {
+          "name": "qacc_smooth",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "failed_elements": 0,
+          "atol": 0.0005,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qacc",
+      "metrics": {
+        "qacc": {
+          "name": "qacc",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "failed_elements": 0,
+          "atol": 0.0005,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qacc_implicit",
+      "metrics": {
+        "qacc_implicit": {
+          "name": "qacc_implicit",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 2.2737367544323206e-13,
+          "rmse": 1.1156556938907119e-13,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qvel",
+      "metrics": {
+        "qvel": {
+          "name": "qvel",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 8.881784197001252e-16,
+          "rmse": 2.4483667906204247e-16,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qpos",
+      "metrics": {
+        "qpos": {
+          "name": "qpos",
+          "shape": [
+            29
+          ],
+          "finite": true,
+          "max_abs": 1.734723475976807e-18,
+          "rmse": 3.221300625151841e-19,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    }
+  ]
+}

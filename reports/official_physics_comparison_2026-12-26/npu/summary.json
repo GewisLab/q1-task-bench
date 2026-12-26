@@ -1,0 +1,299 @@
+{
+  "metadata": {
+    "source": "/workspace/q1/repos/q1-task-bench/reports/gpu_precision_replay_2026-12-24/dynamics/seed_42/policy_native_mujoco_500.npz",
+    "seed": 42,
+    "mode": "policy",
+    "frame": 10,
+    "backend": "npu",
+    "device": "npu:0",
+    "spec": {
+      "xml_path": "/workspace/q1/repos/primebot_rl_mjlab/src/assets/robots/q1_v3/xml/q1_v3_mc_without_scene.xml",
+      "xml_sha256": "837de014fa01baaa70e6b59a0e3826ebcc349bd02369eded3b2dd99d5c3e2df4",
+      "nq": 29,
+      "nv": 28,
+      "nu": 44,
+      "nbody": 28,
+      "body_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "body_names": [
+        "pelvis",
+        "left_hip_pitch_link",
+        "left_hip_roll_link",
+        "left_hip_yaw_link",
+        "left_knee_link",
+        "left_ankle_pitch_link",
+        "left_ankle_roll_link",
+        "right_hip_pitch_link",
+        "right_hip_roll_link",
+        "right_hip_yaw_link",
+        "right_knee_link",
+        "right_ankle_pitch_link",
+        "right_ankle_roll_link",
+        "waist_roll_link",
+        "torso_link",
+        "left_shoulder_pitch_link",
+        "left_shoulder_roll_link",
+        "left_shoulder_yaw_link",
+        "left_elbow_link",
+        "left_wrist_yaw_link",
+        "right_shoulder_pitch_link",
+        "right_shoulder_roll_link",
+        "right_shoulder_yaw_link",
+        "right_elbow_link",
+        "right_wrist_yaw_link",
+        "head_link"
+      ],
+      "timestep": 0.002,
+      "integrator": "IMPLICITFAST",
+      "solver": "NEWTON",
+      "cone": "PYRAMIDAL",
+      "jacobian": "SPARSE",
+      "gravity": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "iterations": 10,
+      "tolerance": 1e-08,
+      "impratio": 1.0
+    }
+  },
+  "counters": {
+    "cpu_solve": 3,
+    "diagnostic_forward": 0,
+    "constraint_forward": 0
+  },
+  "first_failure": null,
+  "stages": [
+    {
+      "name": "fk",
+      "metrics": {
+        "fk": {
+          "name": "fk",
+          "shape": [
+            26,
+            7
+          ],
+          "finite": true,
+          "max_abs": 1.297061460459048e-07,
+          "rmse": 4.3056196745569995e-08,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "rnea",
+      "metrics": {
+        "rnea": {
+          "name": "rnea",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 1.0888890926707973e-05,
+          "rmse": 2.8105703554737667e-06,
+          "failed_elements": 0,
+          "atol": 0.001,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "mass",
+      "metrics": {
+        "mass": {
+          "name": "mass",
+          "shape": [
+            28,
+            28
+          ],
+          "finite": true,
+          "max_abs": 5.387139234702687e-07,
+          "rmse": 4.705396101327964e-08,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "jacp",
+      "metrics": {
+        "jacp": {
+          "name": "jacp",
+          "shape": [
+            26,
+            3,
+            28
+          ],
+          "finite": true,
+          "max_abs": 1.1781406711319775e-07,
+          "rmse": 1.4864261038708463e-08,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "jacr",
+      "metrics": {
+        "jacr": {
+          "name": "jacr",
+          "shape": [
+            26,
+            3,
+            28
+          ],
+          "finite": true,
+          "max_abs": 2.785067534372132e-07,
+          "rmse": 5.382462204296116e-08,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "actuator",
+      "metrics": {
+        "actuator": {
+          "name": "actuator",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 1.4381918251871184e-06,
+          "rmse": 4.445491760678379e-07,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qacc_smooth",
+      "metrics": {
+        "qacc_smooth": {
+          "name": "qacc_smooth",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 0.0002973347819192895,
+          "rmse": 0.0001085019636989519,
+          "failed_elements": 0,
+          "atol": 0.0005,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qacc",
+      "metrics": {
+        "qacc": {
+          "name": "qacc",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 0.0002973347819192895,
+          "rmse": 0.0001085019636989519,
+          "failed_elements": 0,
+          "atol": 0.0005,
+          "rtol": 0.0001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qacc_implicit",
+      "metrics": {
+        "qacc_implicit": {
+          "name": "qacc_implicit",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 0.0001901066817708852,
+          "rmse": 7.050900642232819e-05,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qvel",
+      "metrics": {
+        "qvel": {
+          "name": "qvel",
+          "shape": [
+            28
+          ],
+          "finite": true,
+          "max_abs": 7.007640236977863e-07,
+          "rmse": 2.0759162499369057e-07,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    },
+    {
+      "name": "step_qpos",
+      "metrics": {
+        "qpos": {
+          "name": "qpos",
+          "shape": [
+            29
+          ],
+          "finite": true,
+          "max_abs": 7.739646856741444e-08,
+          "rmse": 2.0604411798698907e-08,
+          "failed_elements": 0,
+          "atol": 1e-05,
+          "rtol": 0.001,
+          "pass": true
+        }
+      }
+    }
+  ]
+}

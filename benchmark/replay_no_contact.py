@@ -96,7 +96,7 @@ def run(args) -> dict:
     nenv = qpos0.shape[0]
 
     stepper = NoContactStepper(
-        model, topology, device=args.device, solve_device="cpu", mass_backend=args.mass_backend
+        model, topology, device=args.device, mass_backend=args.mass_backend
     )
     stepper.reset(
         torch.from_numpy(qpos0.astype(np.float32)).to(args.device),
@@ -208,7 +208,7 @@ def run(args) -> dict:
         "device": args.device,
         "scope": "experimental fixed-Q1 no-contact hybrid dynamics with joint limits; excludes contact, friction, CCD and warmstart",
         "model": _model_summary(model),
-        "solve_device": "cpu_explicit",
+        "linear_solve_device": "cpu_explicit",
         "mass_backend": args.mass_backend,
         "cpu_solve_count": stepper.cpu_solve_count,
         "steps": args.steps,

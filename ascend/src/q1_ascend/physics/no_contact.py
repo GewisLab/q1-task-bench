@@ -14,7 +14,8 @@ import mujoco
 import numpy as np
 import torch
 
-from ..contracts import ACTION_SCALE, DECIMATION, DEFAULT_JOINT_POS
+from ..contracts import DECIMATION
+from .actuator import Q1Actuator
 from .dynamics import mass_matrix_crba_npu, mass_matrix_npu, rnea_npu
 from .limits import impedance, solve_limit_qp
 from .operators import explicit_integrate_positions_npu
@@ -31,7 +32,6 @@ class NoContactStepper:
         device: str = "npu:0",
         dt: float = 0.002,
         decimation: int = DECIMATION,
-        solve_device: str = "cpu",
         mass_backend: str = "rnea",
     ) -> None:
         if (model.nq, model.nv) != (Q1_NQ, Q1_NV):
@@ -40,8 +40,6 @@ class NoContactStepper:
             raise ValueError("Q1 模型缺少 position actuator")
         if topology.num_bodies != 26:
             raise ValueError("NoContactStepper 仅支持 Q1 26 body 拓扑")
-        if solve_device != "cpu":
-            raise ValueError("当前 torch_npu 的 linalg.solve 不可用；请显式使用 solve_device='cpu'")
         if mass_backend not in {"rnea", "crba"}:
             raise ValueError("mass_backend 必须为 rnea 或 crba")
         if not np.isfinite(dt) or dt <= 0:
@@ -53,58 +51,15 @@ class NoContactStepper:
         self.device = torch.device(device)
         self.dt = float(dt)
         self.decimation = int(decimation)
-        self.solve_device = solve_device
         self.mass_backend = mass_backend
         self.cpu_solve_count = 0
 
-        actuator_ids = []
-        for name in DEFAULT_JOINT_POS:
-            actuator_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
-            if actuator_id < 0:
-                raise ValueError(f"Q1 缺少 position actuator: {name}")
-            actuator_ids.append(actuator_id)
-        actuator_ids = np.asarray(actuator_ids, dtype=np.int64)
-        self._constraint_actuator_ids = actuator_ids.copy()
-        joint_ids = np.asarray(model.actuator_trnid[actuator_ids, 0], dtype=np.int64)
-        if np.any(model.actuator_trntype[actuator_ids] != int(mujoco.mjtTrn.mjTRN_JOINT)):
-            raise ValueError("NoContactStepper 仅支持 joint position actuator")
-        names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, int(i)) for i in joint_ids]
-        if any(name not in DEFAULT_JOINT_POS for name in names):
-            raise ValueError("Q1 actuator 关节缺少默认位置")
-        dofs = np.asarray(model.jnt_dofadr[joint_ids], dtype=np.int64)
-        if sorted(dofs.tolist()) != list(range(6, 28)):
-            raise ValueError("Q1 actuator 必须完整覆盖 22 个 hinge dof")
-        self.default_joint = torch.tensor(
-            [DEFAULT_JOINT_POS[name] for name in names], dtype=torch.float32, device=self.device
-        )
-        self._actuator_dofs = torch.tensor(dofs, dtype=torch.long, device=self.device)
-        self.actuator_gain = torch.as_tensor(
-            model.actuator_gainprm[actuator_ids, 0], dtype=torch.float32, device=self.device
-        )
-        self.actuator_bias = torch.as_tensor(
-            model.actuator_biasprm[actuator_ids, :3], dtype=torch.float32, device=self.device
-        )
-        self.force_low = torch.as_tensor(
-            model.actuator_forcerange[actuator_ids, 0], dtype=torch.float32, device=self.device
-        )
-        self.force_high = torch.as_tensor(
-            model.actuator_forcerange[actuator_ids, 1], dtype=torch.float32, device=self.device
-        )
-        self.passive_damping = torch.as_tensor(
-            model.dof_damping[dofs], dtype=torch.float32, device=self.device
-        )
-        self.passive_stiffness = torch.as_tensor(
-            model.jnt_stiffness[joint_ids], dtype=torch.float32, device=self.device
-        )
-        self.springref = torch.as_tensor(
-            model.qpos0[model.jnt_qposadr[joint_ids]], dtype=torch.float32, device=self.device
-        )
-        self._base_implicit_damping = torch.as_tensor(
-            model.dof_damping, dtype=torch.float32, device=self.device
-        )
-        self._actuator_damping = torch.as_tensor(
-            -model.actuator_biasprm[actuator_ids, 2], dtype=torch.float32, device=self.device
-        )
+        self.actuator = Q1Actuator(model)
+        self._constraint_actuator_ids = self.actuator.actuator_ids
+        self.default_joint = self.actuator.default_joint_torch(self.device)
+        parameters = self.actuator._torch_parameters(self.device)
+        self._base_implicit_damping = parameters["base_damping"]
+        self._actuator_damping = parameters["actuator_damping"]
         self._last_actuator_saturated = torch.zeros(22, dtype=torch.bool, device=self.device)
         self._constraint_model = copy.deepcopy(model)
         self._constraint_model.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
@@ -128,6 +83,8 @@ class NoContactStepper:
         self.qpos: torch.Tensor | None = None
         self.qvel: torch.Tensor | None = None
         self.last_qacc: torch.Tensor | None = None
+        self.last_qacc_smooth: torch.Tensor | None = None
+        self.last_qacc_implicit: torch.Tensor | None = None
         self.last_kkt_residual = 0.0
         self.last_constraint_force = np.empty(0, dtype=np.float64)
         self.last_limit_joint_ids = np.empty(0, dtype=np.int64)
@@ -142,12 +99,16 @@ class NoContactStepper:
             raise ValueError(f"{name} 必须为非空 (N,{width}) tensor")
         if not value.is_contiguous():
             raise ValueError(f"{name} 必须为连续 tensor")
+        if not bool(torch.isfinite(value).all()):
+            raise ValueError(f"{name} 必须有限")
         return value
 
     def reset(self, qpos: torch.Tensor, qvel: torch.Tensor) -> None:
         self.qpos = self._validate_state(qpos, "qpos", Q1_NQ)
         self.qvel = self._validate_state(qvel, "qvel", Q1_NV)
         self.last_qacc = torch.zeros_like(self.qvel)
+        self.last_qacc_smooth = torch.zeros_like(self.qvel)
+        self.last_qacc_implicit = torch.zeros_like(self.qvel)
         self.last_kkt_residual = 0.0
         self.last_constraint_force = np.empty(0, dtype=np.float64)
         self.last_limit_joint_ids = np.empty(0, dtype=np.int64)
@@ -165,32 +126,17 @@ class NoContactStepper:
             raise ValueError(f"target 必须为 (N,22)，实际 {tuple(target.shape)}")
         if not target.is_npu or target.device != self.device or target.dtype != torch.float32 or not target.is_contiguous():
             raise ValueError("target 必须为同设备连续 float32 NPU tensor")
-        q = self.qpos[:, 7:]
-        qd = self.qvel[:, 6:]
-        force = (
-            self.actuator_gain * target
-            + self.actuator_bias[:, 0]
-            + self.actuator_bias[:, 1] * q
-            + self.actuator_bias[:, 2] * qd
+        if not bool(torch.isfinite(target).all()):
+            raise ValueError("target 必须有限")
+        result, self._last_actuator_saturated = self.actuator.force_torch(
+            self.qpos, self.qvel, target
         )
-        force = torch.maximum(torch.minimum(force, self.force_high), self.force_low)
-        self._last_actuator_saturated = (force <= self.force_low) | (force >= self.force_high)
-        passive = -self.passive_damping * qd - self.passive_stiffness * (q - self.springref)
-        result = torch.zeros_like(self.qvel)
-        result[:, 6:] = force + passive
         return result
 
     def _implicit_damping(self) -> torch.Tensor:
-        damping = self._base_implicit_damping[None].expand(
-            self._last_actuator_saturated.shape[0], -1
+        return self.actuator.implicit_damping_torch(
+            self._last_actuator_saturated, self.device
         )
-        actuator = torch.where(
-            self._last_actuator_saturated,
-            torch.zeros_like(self._actuator_damping),
-            self._actuator_damping,
-        )
-        damping = torch.cat((damping[:, :6], damping[:, 6:] + actuator), dim=1)
-        return damping
 
     def _limit_constraints(
         self,
@@ -244,6 +190,17 @@ class NoContactStepper:
 
     def substep(self, target: torch.Tensor) -> torch.Tensor:
         self._require_state()
+        previous_qpos = self.qpos
+        previous_qvel = self.qvel
+        try:
+            return self._substep_impl(target)
+        except Exception:
+            self.qpos = previous_qpos
+            self.qvel = previous_qvel
+            raise
+
+    def _substep_impl(self, target: torch.Tensor) -> torch.Tensor:
+        self._require_state()
         zero = torch.zeros_like(self.qvel)
         bias = rnea_npu(self.qpos, self.qvel, zero, self.topology)
         mass_function = mass_matrix_crba_npu if self.mass_backend == "crba" else mass_matrix_npu
@@ -276,10 +233,13 @@ class NoContactStepper:
         implicit_qacc_np = np.linalg.solve(implicit_mass, rhs_total[..., None])[..., 0]
         self.cpu_solve_count += 3 * rhs_np.shape[0]
         qacc = torch.from_numpy(qacc_np.astype(np.float32)).to(self.device)
+        qacc_smooth_tensor = torch.from_numpy(qacc_smooth.astype(np.float32)).to(self.device)
         implicit_qacc = torch.from_numpy(implicit_qacc_np.astype(np.float32)).to(self.device)
         self.qvel = self.qvel + self.dt * implicit_qacc
         self.qpos = explicit_integrate_positions_npu(self.qpos, self.qvel, self.dt)
         self.last_qacc = qacc
+        self.last_qacc_smooth = qacc_smooth_tensor
+        self.last_qacc_implicit = implicit_qacc
         self.last_kkt_residual = kkt
         self.last_constraint_force = np.concatenate(forces) if forces else np.empty(0)
         self.last_limit_joint_ids = np.concatenate(joint_ids) if joint_ids else np.empty(0, dtype=np.int64)
@@ -294,7 +254,9 @@ class NoContactStepper:
             raise ValueError(f"action 必须为 (N,22)，实际 {tuple(action.shape)}")
         if not action.is_npu or action.device != self.device or action.dtype != torch.float32 or not action.is_contiguous():
             raise ValueError("action 必须为同设备连续 float32 NPU tensor")
-        target = self.default_joint + ACTION_SCALE * action
+        if not bool(torch.isfinite(action).all()):
+            raise ValueError("action 必须有限")
+        target = self.actuator.target_torch(action, self.device)
         qacc = self.last_qacc
         for _ in range(self.decimation):
             qacc = self.substep(target)

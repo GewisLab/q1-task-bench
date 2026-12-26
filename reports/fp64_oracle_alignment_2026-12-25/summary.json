@@ -66,9 +66,9 @@
     }
   ],
   "timing": {
-    "oracle_seconds": 7.632410009391606,
-    "reference_seconds": 1.8734581666067243,
-    "oracle_ms_per_control_step": 15.264820018783212
+    "oracle_seconds": 7.109524582279846,
+    "reference_seconds": 1.8036777798552066,
+    "oracle_ms_per_control_step": 14.219049164559692
   },
   "counters": {
     "diagnostic_forward": 60000,

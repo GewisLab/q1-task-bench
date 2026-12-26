@@ -61,7 +61,7 @@ def run(args) -> dict:
     terrain_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "terrain")
     body_ids = tuple(i for i in range(1, model.nbody) if i != terrain_id)
     topology = Q1Topology.from_model(model, body_ids)
-    stepper = NoContactStepper(model, topology, device=args.device, solve_device="cpu")
+    stepper = NoContactStepper(model, topology, device=args.device)
     actuator_ids = stepper._constraint_actuator_ids
     actuator_joints = model.actuator_trnid[actuator_ids, 0]
     actuator_dofs = model.jnt_dofadr[actuator_joints]

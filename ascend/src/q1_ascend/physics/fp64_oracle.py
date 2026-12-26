@@ -14,7 +14,8 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from ..contracts import ACTION_SCALE, DECIMATION, DEFAULT_JOINT_POS, SIM_DT
+from ..contracts import DECIMATION, SIM_DT
+from .actuator import Q1Actuator
 from .limits import impedance as _impedance
 from .limits import solve_limit_qp as _solve_limit_qp
 from .topology import Q1_NQ, Q1_NV
@@ -25,6 +26,8 @@ class StepResult:
     qpos: np.ndarray
     qvel: np.ndarray
     qacc: np.ndarray
+    qacc_smooth: np.ndarray
+    qacc_implicit: np.ndarray
     qfrc_constraint: np.ndarray
     constraint_force: np.ndarray
     limit_joint_ids: np.ndarray
@@ -65,24 +68,11 @@ class FPOracle:
         )
         self._constraint_data = mujoco.MjData(self._constraint_model)
         self._regularization = np.empty(0, dtype=np.float64)
-        self.actuator_ids = np.asarray(
-            [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, name) for name in DEFAULT_JOINT_POS],
-            dtype=np.int64,
-        )
-        if np.any(self.actuator_ids < 0):
-            raise ValueError("Q1 position actuator 不完整")
-        joint_ids = np.asarray(model.actuator_trnid[self.actuator_ids, 0], dtype=np.int64)
-        dofs = np.asarray(model.jnt_dofadr[joint_ids], dtype=np.int64)
-        self._actuator_dofs = dofs
-        if sorted(dofs.tolist()) != list(range(6, 28)):
-            raise ValueError("Q1 actuator 必须完整覆盖 22 个 hinge dof")
-        self.default_joint = np.asarray(
-            [DEFAULT_JOINT_POS[mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, int(i))] for i in joint_ids],
-            dtype=np.float64,
-        )
-        damping = np.asarray(model.dof_damping, dtype=np.float64).copy()
-        damping[dofs] += -np.asarray(model.actuator_biasprm[self.actuator_ids, 2], dtype=np.float64)
-        self._step_implicit_damping = damping.copy()
+        self.actuator = Q1Actuator(model)
+        self.actuator_ids = self.actuator.actuator_ids
+        self._actuator_dofs = self.actuator.dofs
+        self.default_joint = self.actuator.default_joint
+        self._step_implicit_damping = self.actuator.base_damping.copy()
         self._limits = []
         for joint_id in range(model.njnt):
             if not model.jnt_limited[joint_id]:
@@ -134,10 +124,7 @@ class FPOracle:
         low = np.asarray(self.model.actuator_forcerange[self.actuator_ids, 0], dtype=np.float64)
         high = np.asarray(self.model.actuator_forcerange[self.actuator_ids, 1], dtype=np.float64)
         saturated = (actuator_force <= low) | (actuator_force >= high)
-        damping = np.asarray(self.model.dof_damping, dtype=np.float64).copy()
-        actuator_damping = -np.asarray(self.model.actuator_biasprm[self.actuator_ids, 2], dtype=np.float64)
-        damping[self._actuator_dofs] += np.where(saturated, 0.0, actuator_damping)
-        self._step_implicit_damping = damping
+        self._step_implicit_damping = self.actuator.implicit_damping_numpy(saturated)
         mass = np.empty((Q1_NV, Q1_NV), dtype=np.float64)
         mujoco.mj_fullM(self._diagnostic_model, mass, self._data.qM)
         rhs = self._data.qfrc_passive - self._data.qfrc_bias + self._data.qfrc_actuator
@@ -239,6 +226,8 @@ class FPOracle:
             qpos=qpos.copy(),
             qvel=qvel.copy(),
             qacc=qacc.copy(),
+            qacc_smooth=qacc_smooth.copy(),
+            qacc_implicit=implicit_qacc.copy(),
             qfrc_constraint=qfrc_constraint.copy(),
             constraint_force=force.copy(),
             limit_joint_ids=joint_ids,
@@ -254,7 +243,7 @@ class FPOracle:
         action = np.asarray(action, dtype=np.float64)
         if action.shape != (22,) or not np.isfinite(action).all():
             raise ValueError("action 必须为有限 (22,) 数组")
-        target = self.default_joint + ACTION_SCALE * action
+        target = self.actuator.target_numpy(action)
         result = self.last_result
         for _ in range(self.decimation):
             result = self.substep(target)
